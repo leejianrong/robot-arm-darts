@@ -209,6 +209,23 @@ def _ladder(args: argparse.Namespace) -> int:
     return 0
 
 
+def _stickexp(args: argparse.Namespace) -> int:
+    if not assets_available():
+        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
+        return 2
+    import dataclasses
+
+    from darts.ladder import parse_power
+    from darts.stickexp import stick_table
+
+    twin = dataclasses.replace(load_twin(args.twin), power=parse_power(args.power))
+    rows = stick_table(
+        twin, args.distance, args.variants, args.seeds, args.workers, args.maxiter, args.popsize
+    )
+    print(json.dumps(rows, indent=2))
+    return 0
+
+
 def _visibility(args: argparse.Namespace) -> int:
     if not assets_available():
         print("SO-101 assets missing: run `make assets`", file=sys.stderr)
@@ -351,6 +368,17 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--seed", type=int, default=1)
     la.add_argument("--out", default="runs/ladder")
     la.add_argument("--twin", default="twin.yaml")
+    sx = sub.add_parser("stickexp", help="stick rate per search variant and seed, JSON out")
+    sx.add_argument("--distance", type=float, default=1.8)
+    sx.add_argument("--variants", nargs="+", default=["baseline"])
+    sx.add_argument("--seeds", type=int, nargs="+", default=[1])
+    sx.add_argument(
+        "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
+    )
+    sx.add_argument("--workers", type=int, default=6)
+    sx.add_argument("--maxiter", type=int, default=60)
+    sx.add_argument("--popsize", type=int, default=20)
+    sx.add_argument("--twin", default="twin.yaml")
     si = sub.add_parser("sysid", help="fit servo gain, latency and jaw delay to arm logs, JSON out")
     si.add_argument("logs", nargs="+", help="JSON-lines logs written by `darts.arm.write_log`")
     si.add_argument("--twin", default="twin.yaml")
@@ -378,5 +406,6 @@ def main(argv: list[str] | None = None) -> int:
         "game": _game,
         "sysid": _sysid,
         "ladder": _ladder,
+        "stickexp": _stickexp,
         "replay": _replay,
     }[args.cmd](args)

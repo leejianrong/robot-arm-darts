@@ -225,6 +225,8 @@ Reading:
 - The search cannot trade spin away: below about 14 rad/s it loses accuracy and sticks less. A fast wrist cut the spin from 22 to 16 rad/s without raising sticks.
 - So the ceiling of about 55% is set by the stick model plus the aero guesses at least as much as by the throw. A human-thrown dart filmed in flight would pin the fin and damping numbers and show how a real dart settles; that needs no hardware beyond a dart and a phone camera.
 
+Rerun (DART-42): `darts stickexp --distance 1.8 --variants baseline forward spin_cap --seeds 1 2 3` runs these searches (variants `baseline`, `forward` for the 0.25 m forward floor, `spin_cap` for the 8 rad/s cap) and prints JSON with stick rate, release x, spin, release angle and arrival angle per variant and seed. The fast-wrist rows are not available: `power` covers only shoulder and elbow.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.

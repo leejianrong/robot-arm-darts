@@ -58,13 +58,23 @@ WIDE_VARIANTS = tuple(
 ROBUST_VARIANTS = {"basic": BASIC_VARIANTS, "wide": WIDE_VARIANTS}
 
 
-def release_penalty(r: ThrowResult, lean_m: float = LEAN_M) -> float:
+def release_penalty(
+    r: ThrowResult,
+    lean_m: float = LEAN_M,
+    spin_cap_rad_s: float = MAX_SPIN_RAD_S,
+    spin_penalty: float = SPIN_PENALTY_M_PER_RAD_S,
+    min_x_m: float = -math.inf,
+    min_x_penalty: float = LEAN_PENALTY_M_PER_M,
+) -> float:
     """Metres of penalty for releases that the 54-variant check later shows to be knife-edge, or
-    that reach further past the base than a thrower may lean."""
+    that reach further past the base than a thrower may lean. The spin cap and penalty and the
+    forward-release floor `min_x_m` default to the search's settings and are varied only by the
+    stick experiments (`darts stickexp`)."""
     return (
         LEAN_PENALTY_M_PER_M * max(0.0, r.release_x_m - lean_m)
+        + min_x_penalty * max(0.0, min_x_m - r.release_x_m)
         + MISALIGN_PENALTY_M * (r.release_misalign_rad > MAX_MISALIGN_RAD)
-        + SPIN_PENALTY_M_PER_RAD_S * max(0.0, r.release_spin_rad_s - MAX_SPIN_RAD_S)
+        + spin_penalty * max(0.0, r.release_spin_rad_s - spin_cap_rad_s)
         + RELEASE_SPEED_PENALTY_M_PER_M_S * max(0.0, r.release_speed_m_s - MAX_RELEASE_SPEED_M_S)
     )
 
@@ -126,9 +136,12 @@ def sweep(
     popsize: int = 15,
     robust: str | None = None,
     lean_m: float = LEAN_M,
+    penalty: dict | None = None,
 ) -> tuple[Report, ThrowParams]:
     """Search for a throw. With `robust` ("basic" or "wide"), the cost averages over that set of
-    ROBUST_VARIANTS and adds `release_penalty`, so the answer survives aero guesses and jitter."""
+    ROBUST_VARIANTS and adds `release_penalty`, so the answer survives aero guesses and jitter.
+    `penalty` overrides the other `release_penalty` settings (spin cap, forward floor)."""
+    penalty = penalty or {}
     sim = ThrowSim(twin, build_model(twin))
     variants = [
         (ThrowSim(aero_variant(twin, f, d, g), build_model(twin)), j)
@@ -149,7 +162,7 @@ def sweep(
             v = vsim.throw(replace(decode(x), t_release_s=float(x[6]) + jit))
             costs.append(
                 min(
-                    cost(v, twin.board.stick_min_speed_m_s) + release_penalty(v, lean_m),
+                    cost(v, twin.board.stick_min_speed_m_s) + release_penalty(v, lean_m, **penalty),
                     VARIANT_COST_CAP,
                 )
             )
