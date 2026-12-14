@@ -35,3 +35,25 @@ def test_spin_cap_variant_penalises_spin_above_8():
 def test_unknown_variant_is_rejected_before_any_search():
     with pytest.raises(ValueError, match="nope"):
         stick_table(None, 1.8, ["nope"], [1], workers=1)
+
+
+def test_a_row_keeps_the_throw_params_so_it_can_be_rescored(monkeypatch):
+    from darts import stickexp
+    from darts.sim import ThrowParams
+    from darts.twin import load_twin
+
+    best = ThrowParams(q_start=(0, 0, 0), q_end=(1, 1, 1), t_release_s=0.2)
+    report = type(
+        "Rep",
+        (),
+        dict(
+            best_release_x_m=0,
+            best_release_spin_rad_s=0,
+            best_release_angle_deg=0,
+            best_arrival_deg=0,
+        ),
+    )
+    monkeypatch.setattr(stickexp, "sweep", lambda *a, **k: (report, best))
+    monkeypatch.setattr(stickexp, "robustness", lambda *a, **k: {"stuck_rate": 0.5})
+    row = stickexp.run_one(load_twin("twin.yaml"), 1.8, "baseline", 1, 1, 1)
+    assert ThrowParams(**row["params"]) == best
