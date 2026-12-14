@@ -30,13 +30,16 @@ def aero_variant(twin: Twin, fin: float, damp: float, drag: float) -> Twin:
 
 
 def robustness(
-    twin: Twin, params: ThrowParams, target_yz: tuple[float, float] = (0.0, 0.0)
+    twin: Twin,
+    params: ThrowParams,
+    target_yz: tuple[float, float] = (0.0, 0.0),
+    jitters_s: tuple[float, ...] = RELEASE_JITTER_S,
 ) -> dict:
     """Throw once per aero guess and release-time jitter, and report how often the dart sticks.
 
     Misses are measured from `target_yz` (offsets from the board centre), not from the centre."""
     stuck, misses = [], []
-    for fin, damp, drag, jit in product(FIN_TORQUE, SPIN_DAMPING, DRAG, RELEASE_JITTER_S):
+    for fin, damp, drag, jit in product(FIN_TORQUE, SPIN_DAMPING, DRAG, jitters_s):
         p = dataclasses.replace(params, t_release_s=params.t_release_s + jit)
         r = ThrowSim(aero_variant(twin, fin, damp, drag)).throw(p)
         stuck.append(r.stuck)

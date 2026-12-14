@@ -251,6 +251,15 @@ Stick rate against the stick angle limit (DART-45): `darts finscan <stickexp jso
 
 The curve is steep at the guess: 0.9 to 1.0 rad is 16 points, more than the seed noise of about 11 above. Opening the limit to 1.4 rad (80 degrees) still leaves 15% bouncing, so the stick criterion alone does not explain the failures; but a real cork's limit would move the 80% bar's verdict, so the limit needs a measurement along with the fin numbers (DART-40).
 
+Stick rate against release-time jitter (DART-47): `darts finscan <json> --jitters-ms 0 5 10 20 30` reruns the 54-variant check with the jaw opening that much early or late (jitter values of minus, zero and plus the size, in place of the usual plus or minus 10 ms). Same throws rescored.
+
+| Jitter (ms, early or late) | 0 | 5 | 10 | 20 | 30 |
+|---|---|---|---|---|---|
+| 0.5 m throw (`docs/baselines/best_throw.json`, stock servo) | 100% | 100% | 100% | 100% | 100% |
+| 1.8 m throw (AK60-6, seed 1 baseline) | 61% | 61% | 56% | 37% | 20% |
+
+The 0.5 m throw ignores 30 ms of timing error; the 1.8 m throw loses a third of its sticks by 20 ms. The 1.8 m throw is also fast (the dart moves several centimetres in 10 ms), so a real servo and jaw with 10 to 20 ms of spread would sit on the steep part of this curve. DART-30's fitter measures the real spread once there is hardware.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.

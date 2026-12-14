@@ -41,6 +41,17 @@ def threshold_scan(twin: Twin, params: ThrowParams, limits_rad: tuple[float, ...
     return rows
 
 
+def jitter_scan(twin: Twin, params: ThrowParams, jitters_s: tuple[float, ...]) -> list[dict]:
+    """The 54-variant stick rate with the jaw opening up to this early or late (DART-47)."""
+    return [
+        {
+            "jitter_ms": 1000 * j,
+            "stick_rate": robustness(twin, params, jitters_s=(-j, 0.0, j))["stuck_rate"],
+        }
+        for j in jitters_s
+    ]
+
+
 def to_csv(rows: list[dict]) -> str:
     cols = list(rows[0])
     return "\n".join([",".join(cols)] + [",".join(str(r[c]) for c in cols) for r in rows]) + "\n"
@@ -106,4 +117,12 @@ def throw_params(row: dict) -> ThrowParams:
     return ThrowParams(**p | {"q_start": tuple(p["q_start"]), "q_end": tuple(p["q_end"])})
 
 
-__all__ = ["scan", "threshold_scan", "to_csv", "to_svg", "passing_bands", "throw_params"]
+__all__ = [
+    "scan",
+    "threshold_scan",
+    "jitter_scan",
+    "to_csv",
+    "to_svg",
+    "passing_bands",
+    "throw_params",
+]
