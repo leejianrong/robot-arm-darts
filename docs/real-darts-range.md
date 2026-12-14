@@ -227,6 +227,13 @@ Reading:
 
 Rerun (DART-42): `darts stickexp --distance 1.8 --variants baseline forward spin_cap --seeds 1 2 3` runs these searches (variants `baseline`, `forward` for the 0.25 m forward floor, `spin_cap` for the 8 rad/s cap) and prints JSON with stick rate, release x, spin, release angle and arrival angle per variant and seed. The fast-wrist rows are not available: `power` covers only shoulder and elbow.
 
+Arrival angle against fin torque (DART-44): `darts finscan <stickexp json>` throws the 1.8 m baseline (seed 1) at 40 fin multipliers from 0.25x to 3x, damping and drag nominal, release on time. Curve: [docs/baselines/finscan-1.8m.svg](baselines/finscan-1.8m.svg), data: [finscan-1.8m.csv](baselines/finscan-1.8m.csv).
+
+- The angle is a single V, not an oscillation: it falls from 32 degrees at 0.25x to 3.7 degrees at 0.95x (the nominal fin, where the search tuned it), then climbs to 24 degrees at 1.4x and 46 degrees at 1.7x.
+- The throw sticks from 0.25x up to about 1.7x (limit 0.9 rad, 52 degrees) and fails from 2x (79 degrees and beyond). So the failures at 2x fin in DART-37 are this edge, and the 0.5x passes are the gentle side of the V.
+- The other failing variants therefore come from damping, drag and release jitter combined with a fin above nominal, not from the fin alone. A throw tuned to arrive square at the nominal fin has no margin on the high side: 0.95x to 1.7x costs the whole 50 degrees.
+- One slice (damping and drag nominal) of one throw: the phase picture in DART-37's reading is not seen over this range.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.
