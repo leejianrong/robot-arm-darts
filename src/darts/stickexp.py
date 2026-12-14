@@ -37,6 +37,7 @@ def run_one(
         "release_spin_rad_s": report.best_release_spin_rad_s,
         "release_angle_deg": report.best_release_angle_deg,
         "arrival_deg": report.best_arrival_deg,
+        "params": dataclasses.asdict(best),  # for rescoring without a new search
     }
 
 
