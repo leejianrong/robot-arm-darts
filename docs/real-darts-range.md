@@ -236,6 +236,13 @@ Seed spread (DART-43): `darts stickexp --distance 1.8 --variants baseline spin_c
 
 Four of five baseline seeds land at 56 to 67% with the same release (x -0.10 m, 22 rad/s, 23 to 24 degrees); seed 5 found a different, worse throw (16 rad/s, 35 degrees, 26%). So seed spread is about 11 points among like throws and 40 points when a search settles elsewhere: the DART-37 rows within 4 points of each other are noise, and a single seed can mislead either way. The spin cap lowers the stick rate on every seed (15 to 35% against 26 to 67%), so that result stands. Compare variants on at least 3 seeds.
 
+Arrival angle against fin torque (DART-44): `darts finscan <stickexp json>` throws the 1.8 m baseline (seed 1) at 40 fin multipliers from 0.25x to 3x, damping and drag nominal, release on time. Curve: [docs/baselines/finscan-1.8m.svg](baselines/finscan-1.8m.svg), data: [finscan-1.8m.csv](baselines/finscan-1.8m.csv).
+
+- The angle is a single V, not an oscillation: it falls from 32 degrees at 0.25x to 3.7 degrees at 0.95x (the nominal fin, where the search tuned it), then climbs to 24 degrees at 1.4x and 46 degrees at 1.7x.
+- The throw sticks from 0.25x up to about 1.7x (limit 0.9 rad, 52 degrees) and fails from 2x (79 degrees and beyond). So the failures at 2x fin in DART-37 are this edge, and the 0.5x passes are the gentle side of the V.
+- The other failing variants therefore come from damping, drag and release jitter combined with a fin above nominal, not from the fin alone. A throw tuned to arrive square at the nominal fin has no margin on the high side: 0.95x to 1.7x costs the whole 50 degrees.
+- One slice (damping and drag nominal) of one throw: the phase picture in DART-37's reading is not seen over this range.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.

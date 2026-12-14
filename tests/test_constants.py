@@ -27,6 +27,7 @@ COINCIDENCES = {
     ("cli.py", 60.0): "search iteration count default",
     ("ladder.py", 60.0): "search iteration count default",
     ("stickexp.py", 60.0): "search iteration count default",
+    ("finscan.py", 640.0): "default width of the SVG plot, px, not the camera",
     ("cli.py", 1.4): "a rung of the distance ladder, m, not the mount height",
     ("ladder.py", 4.5): "lower edge of the human release-speed band, m/s, not a servo limit",
 }

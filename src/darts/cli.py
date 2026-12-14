@@ -226,6 +226,33 @@ def _stickexp(args: argparse.Namespace) -> int:
     return 0
 
 
+def _finscan(args: argparse.Namespace) -> int:
+    if not assets_available():
+        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
+        return 2
+    import dataclasses
+
+    from darts import finscan
+    from darts.ladder import parse_power
+
+    row = json.loads(Path(args.row).read_text())
+    row = row[0] if isinstance(row, list) else row
+    twin = load_twin(args.twin)
+    twin = dataclasses.replace(
+        twin,
+        power=parse_power(args.power),
+        board=dataclasses.replace(twin.board, distance_m=row["distance_m"]),
+    )
+    rows = finscan.scan(twin, finscan.throw_params(row))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.with_suffix(".csv").write_text(finscan.to_csv(rows))
+    limit = math.degrees(twin.board.stick_max_angle_rad)
+    out.with_suffix(".svg").write_text(finscan.to_svg(rows, limit))
+    print(json.dumps({"passing_fin_bands": finscan.passing_bands(rows)}))
+    return 0
+
+
 def _visibility(args: argparse.Namespace) -> int:
     if not assets_available():
         print("SO-101 assets missing: run `make assets`", file=sys.stderr)
@@ -379,6 +406,13 @@ def main(argv: list[str] | None = None) -> int:
     sx.add_argument("--maxiter", type=int, default=60)
     sx.add_argument("--popsize", type=int, default=20)
     sx.add_argument("--twin", default="twin.yaml")
+    fs = sub.add_parser("finscan", help="arrival angle against fin torque for a stickexp throw")
+    fs.add_argument("row", help="JSON from `darts stickexp` (first row is used)")
+    fs.add_argument("--out", default="runs/finscan/finscan", help="writes .csv and .svg")
+    fs.add_argument(
+        "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
+    )
+    fs.add_argument("--twin", default="twin.yaml")
     si = sub.add_parser("sysid", help="fit servo gain, latency and jaw delay to arm logs, JSON out")
     si.add_argument("logs", nargs="+", help="JSON-lines logs written by `darts.arm.write_log`")
     si.add_argument("--twin", default="twin.yaml")
@@ -407,5 +441,6 @@ def main(argv: list[str] | None = None) -> int:
         "sysid": _sysid,
         "ladder": _ladder,
         "stickexp": _stickexp,
+        "finscan": _finscan,
         "replay": _replay,
     }[args.cmd](args)
