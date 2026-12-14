@@ -243,6 +243,10 @@ def _finscan(args: argparse.Namespace) -> int:
         power=parse_power(args.power),
         board=dataclasses.replace(twin.board, distance_m=row["distance_m"]),
     )
+    if args.limits:
+        table = finscan.threshold_scan(twin, finscan.throw_params(row), tuple(args.limits))
+        print(json.dumps(table, indent=2))
+        return 0
     rows = finscan.scan(twin, finscan.throw_params(row))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -411,6 +415,12 @@ def main(argv: list[str] | None = None) -> int:
     fs.add_argument("--out", default="runs/finscan/finscan", help="writes .csv and .svg")
     fs.add_argument(
         "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
+    )
+    fs.add_argument(
+        "--limits",
+        type=float,
+        nargs="+",
+        help="instead: stick rate over the 54 variants at each stick-angle limit, rad",
     )
     fs.add_argument("--twin", default="twin.yaml")
     si = sub.add_parser("sysid", help="fit servo gain, latency and jaw delay to arm logs, JSON out")

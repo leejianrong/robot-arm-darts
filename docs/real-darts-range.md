@@ -243,6 +243,14 @@ Arrival angle against fin torque (DART-44): `darts finscan <stickexp json>` thro
 - The other failing variants therefore come from damping, drag and release jitter combined with a fin above nominal, not from the fin alone. A throw tuned to arrive square at the nominal fin has no margin on the high side: 0.95x to 1.7x costs the whole 50 degrees.
 - One slice (damping and drag nominal) of one throw: the phase picture in DART-37's reading is not seen over this range.
 
+Stick rate against the stick angle limit (DART-45): `darts finscan <stickexp json> --limits 0.5 0.6 ...` reruns the 54-variant check on the seed 1 baseline throw with `board.stick_max_angle_rad` changed. The throw is not searched again, so this is how the same throw scores, not what a search would find at each limit.
+
+| Limit (rad) | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 (twin) | 1.0 | 1.1 | 1.2 | 1.4 |
+|---|---|---|---|---|---|---|---|---|---|
+| Sticks of 54 | 31% | 43% | 44% | 48% | 56% | 72% | 78% | 78% | 85% |
+
+The curve is steep at the guess: 0.9 to 1.0 rad is 16 points, more than the seed noise of about 11 above. Opening the limit to 1.4 rad (80 degrees) still leaves 15% bouncing, so the stick criterion alone does not explain the failures; but a real cork's limit would move the 80% bar's verdict, so the limit needs a measurement along with the fin numbers (DART-40).
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.

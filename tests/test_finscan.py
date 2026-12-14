@@ -37,3 +37,21 @@ def test_svg_draws_the_curve_and_the_limit():
 def test_a_stickexp_row_gives_back_its_throw_params():
     row = {"params": {"q_start": [0, 0, 0], "q_end": [1, 1, 1], "t_release_s": 0.1, "pan_rad": 0.0}}
     assert throw_params(row) == ThrowParams((0, 0, 0), (1, 1, 1), 0.1)
+
+
+def test_threshold_scan_sets_the_board_limit_for_each_row(monkeypatch):
+    from darts import finscan
+    from darts.twin import load_twin
+
+    seen = []
+
+    def fake(twin, params):
+        seen.append(twin.board.stick_max_angle_rad)
+        return {"stuck_rate": 0.1 * len(seen)}
+
+    monkeypatch.setattr(finscan, "robustness", fake)
+    twin = load_twin("twin.yaml")
+    table = finscan.threshold_scan(twin, ThrowParams((0, 0, 0), (1, 1, 1), 0.1), (0.5, 1.0))
+    assert seen == [0.5, 1.0]
+    assert [r["limit_rad"] for r in table] == [0.5, 1.0]
+    assert twin.board.stick_max_angle_rad == load_twin("twin.yaml").board.stick_max_angle_rad
