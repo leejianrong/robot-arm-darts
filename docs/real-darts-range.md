@@ -227,6 +227,15 @@ Reading:
 
 Rerun (DART-42): `darts stickexp --distance 1.8 --variants baseline forward spin_cap --seeds 1 2 3` runs these searches (variants `baseline`, `forward` for the 0.25 m forward floor, `spin_cap` for the 8 rad/s cap) and prints JSON with stick rate, release x, spin, release angle and arrival angle per variant and seed. The fast-wrist rows are not available: `power` covers only shoulder and elbow.
 
+Seed spread (DART-43): `darts stickexp --distance 1.8 --variants baseline spin_cap --seeds 1 2 3 4 5`, same budget (60 generations of 20), sticks out of the 54 variants:
+
+| Variant | Seed 1 | 2 | 3 | 4 | 5 | Mean |
+|---|---|---|---|---|---|---|
+| baseline | 30 (56%) | 35 (65%) | 34 (63%) | 36 (67%) | 14 (26%) | 55% |
+| spin_cap (8 rad/s) | 19 (35%) | 19 (35%) | 12 (22%) | 9 (17%) | 8 (15%) | 25% |
+
+Four of five baseline seeds land at 56 to 67% with the same release (x -0.10 m, 22 rad/s, 23 to 24 degrees); seed 5 found a different, worse throw (16 rad/s, 35 degrees, 26%). So seed spread is about 11 points among like throws and 40 points when a search settles elsewhere: the DART-37 rows within 4 points of each other are noise, and a single seed can mislead either way. The spin cap lowers the stick rate on every seed (15 to 35% against 26 to 67%), so that result stands. Compare variants on at least 3 seeds.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.
