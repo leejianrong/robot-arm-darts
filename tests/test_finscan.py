@@ -55,3 +55,21 @@ def test_threshold_scan_sets_the_board_limit_for_each_row(monkeypatch):
     assert seen == [0.5, 1.0]
     assert [r["limit_rad"] for r in table] == [0.5, 1.0]
     assert twin.board.stick_max_angle_rad == load_twin("twin.yaml").board.stick_max_angle_rad
+
+
+def test_jitter_scan_checks_early_and_late_release_at_each_size(monkeypatch):
+    from darts import finscan
+    from darts.twin import load_twin
+
+    seen = []
+
+    def fake(twin, params, jitters_s):
+        seen.append(jitters_s)
+        return {"stuck_rate": 1.0}
+
+    monkeypatch.setattr(finscan, "robustness", fake)
+    table = finscan.jitter_scan(
+        load_twin("twin.yaml"), ThrowParams((0, 0, 0), (1, 1, 1), 0.1), (0.0, 0.02)
+    )
+    assert seen == [(-0.0, 0.0, 0.0), (-0.02, 0.0, 0.02)]
+    assert [r["jitter_ms"] for r in table] == [0.0, 20.0]
