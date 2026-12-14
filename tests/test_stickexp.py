@@ -9,10 +9,18 @@ class R:  # the fields release_penalty reads
     release_misalign_rad = 0.0
     release_spin_rad_s = 12.0
     release_speed_m_s = 5.0
+    arrival_angle_rad = 0.0
 
 
 def test_every_variant_only_names_release_penalty_settings():
-    names = {"spin_cap_rad_s", "spin_penalty", "min_x_m", "min_x_penalty"}
+    names = {
+        "spin_cap_rad_s",
+        "spin_penalty",
+        "min_x_m",
+        "min_x_penalty",
+        "arrival_margin_rad",
+        "arrival_penalty",
+    }
     for kw in VARIANTS.values():
         assert set(kw) <= names
 
@@ -57,3 +65,10 @@ def test_a_row_keeps_the_throw_params_so_it_can_be_rescored(monkeypatch):
     monkeypatch.setattr(stickexp, "robustness", lambda *a, **k: {"stuck_rate": 0.5})
     row = stickexp.run_one(load_twin("twin.yaml"), 1.8, "baseline", 1, 1, 1)
     assert ThrowParams(**row["params"]) == best
+
+
+def test_arrival_margin_penalises_only_the_angle_past_the_margin():
+    kw = VARIANTS["arrival_margin"]
+    assert release_penalty(R, **kw) == 0
+    R2 = type("R2", (R,), {"arrival_angle_rad": 0.8})
+    assert release_penalty(R2, **kw) == pytest.approx(1.0 * (0.8 - 0.3))

@@ -260,6 +260,15 @@ Stick rate against release-time jitter (DART-47): `darts finscan <json> --jitter
 
 The 0.5 m throw ignores 30 ms of timing error; the 1.8 m throw loses a third of its sticks by 20 ms. The 1.8 m throw is also fast (the dart moves several centimetres in 10 ms), so a real servo and jaw with 10 to 20 ms of spread would sit on the steep part of this curve. DART-30's fitter measures the real spread once there is hardware.
 
+Arrival-angle margin in the search cost (DART-46): the search cost already had an arrival term (0.3 m per rad past 0.7 rad), so the card's premise of a pure stick count was not right. Variant `arrival_margin` adds a stronger slope (1 m per rad) past 0.3 rad in every aero variant, to keep the arrival well inside the 0.9 rad limit. `darts stickexp --distance 1.8 --variants arrival_margin --seeds 1 2 3`:
+
+| Seed | 1 | 2 | 3 | Mean |
+|---|---|---|---|---|
+| baseline | 56% | 65% | 63% | 61% |
+| arrival_margin | 39% | 70% | 72% | 60% |
+
+No gain: the mean is the same and seed 1 got worse, inside the seed noise measured above. The search already finds throws arriving at 3 to 7 degrees at the nominal aero; what fails is the fin 1x to 2x side of the V in the fin scan, which a penalty on the nominal-ish variants does not move. Dropped as a search change; the variant stays in `darts stickexp` so the row can be rerun.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.

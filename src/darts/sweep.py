@@ -65,14 +65,18 @@ def release_penalty(
     spin_penalty: float = SPIN_PENALTY_M_PER_RAD_S,
     min_x_m: float = -math.inf,
     min_x_penalty: float = LEAN_PENALTY_M_PER_M,
+    arrival_margin_rad: float = math.inf,
+    arrival_penalty: float = 0.0,
 ) -> float:
     """Metres of penalty for releases that the 54-variant check later shows to be knife-edge, or
     that reach further past the base than a thrower may lean. The spin cap and penalty and the
     forward-release floor `min_x_m` default to the search's settings and are varied only by the
-    stick experiments (`darts stickexp`)."""
+    stick experiments (`darts stickexp`). `arrival_margin_rad` adds a second, stronger slope on
+    the arrival angle past a tighter margin than the stick limit (off by default)."""
     return (
         LEAN_PENALTY_M_PER_M * max(0.0, r.release_x_m - lean_m)
         + min_x_penalty * max(0.0, min_x_m - r.release_x_m)
+        + arrival_penalty * max(0.0, r.arrival_angle_rad - arrival_margin_rad)
         + MISALIGN_PENALTY_M * (r.release_misalign_rad > MAX_MISALIGN_RAD)
         + spin_penalty * max(0.0, r.release_spin_rad_s - spin_cap_rad_s)
         + RELEASE_SPEED_PENALTY_M_PER_M_S * max(0.0, r.release_speed_m_s - MAX_RELEASE_SPEED_M_S)
