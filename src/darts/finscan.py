@@ -3,9 +3,10 @@
 DART-37 counted sticks by fin multiplier; this keeps the angle itself, so the band of fin values a
 throw survives, and whether the angle oscillates with the fin, can be read off a curve."""
 
+import dataclasses
 import math
 
-from darts.robust import aero_variant
+from darts.robust import aero_variant, robustness
 from darts.sim import ThrowParams, ThrowSim
 from darts.twin import Twin
 
@@ -26,6 +27,17 @@ def scan(twin: Twin, params: ThrowParams, mults: tuple[float, ...] = FIN_MULTIPL
                 "stuck": r.stuck,
             }
         )
+    return rows
+
+
+def threshold_scan(twin: Twin, params: ThrowParams, limits_rad: tuple[float, ...]) -> list[dict]:
+    """The 54-variant stick rate with the board's stick-angle limit set to each value (DART-45)."""
+    rows = []
+    for lim in limits_rad:
+        t = dataclasses.replace(
+            twin, board=dataclasses.replace(twin.board, stick_max_angle_rad=lim)
+        )
+        rows.append({"limit_rad": lim, "stick_rate": robustness(t, params)["stuck_rate"]})
     return rows
 
 
@@ -94,4 +106,4 @@ def throw_params(row: dict) -> ThrowParams:
     return ThrowParams(**p | {"q_start": tuple(p["q_start"]), "q_end": tuple(p["q_end"])})
 
 
-__all__ = ["scan", "to_csv", "to_svg", "passing_bands", "throw_params"]
+__all__ = ["scan", "threshold_scan", "to_csv", "to_svg", "passing_bands", "throw_params"]
