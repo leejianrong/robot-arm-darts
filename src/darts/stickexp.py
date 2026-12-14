@@ -17,6 +17,9 @@ VARIANTS: dict[str, dict] = {
     "baseline": {},
     "forward": {"min_x_m": 0.25},  # release at least 0.25 m ahead of the base axis
     "spin_cap": {"spin_cap_rad_s": 8.0, "spin_penalty": 0.05},
+    # a steeper slope past 0.3 rad (17 degrees) in every aero variant, so the search keeps the
+    # arrival well inside the 0.9 rad stick limit instead of just under 0.7 (DART-46)
+    "arrival_margin": {"arrival_margin_rad": 0.3, "arrival_penalty": 1.0},
 }
 
 
