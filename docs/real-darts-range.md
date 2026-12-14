@@ -269,6 +269,19 @@ Arrival-angle margin in the search cost (DART-46): the search cost already had a
 
 No gain: the mean is the same and seed 1 got worse, inside the seed noise measured above. The search already finds throws arriving at 3 to 7 degrees at the nominal aero; what fails is the fin 1x to 2x side of the V in the fin scan, which a penalty on the nominal-ish variants does not move. Dropped as a search change; the variant stays in `darts stickexp` so the row can be rerun.
 
+A robust throw at 1.0 m (DART-48): the ladder's 0% at 1.0 m was not the end. `darts stickexp --distance 1.0 --variants forward --seeds 1 2 3 --maxiter 120` (forward floor 0.25 m, twice the search budget, AK60-6 power set):
+
+| Seed | Sticks of 54 | Release x | Release angle | Release speed | Arrival speed | Spin |
+|---|---|---|---|---|---|---|
+| 1 | 94% | 0.40 m | 48 deg | 4.0 m/s | 2.7 m/s | 13 rad/s |
+| 2 | 0% | 0.09 m | -1 deg | 3.5 m/s | 3.4 m/s | 11 rad/s |
+| 3 | 93% | 0.37 m | 45 deg | 3.9 m/s | 2.8 m/s | 13 rad/s |
+
+- Two of three seeds find a throw that clears the 80% bar. It is a lob: released 0.37 to 0.40 m ahead of the base (at the lean limit), 45 to 48 degrees above horizontal, slow (4 m/s) and spinning 13 rad/s, arriving 12 to 23 degrees off square. Seed 2 settled on a flat throw that arrives at 72 degrees and sticks none, as seed 5 did at 1.8 m.
+- It is not a fast-release artifact (CLAUDE.md): the speed is under 6 m/s, the dart does not touch the arm, the solver does not diverge on the nominal throw, and a 1.5 cm miss repeats. The search log did print solver instability warnings, from candidate throws that it then scored as crashes.
+- It is outside the human bands: the angle is far above 10 to 25 degrees, and the 2.7 m/s arrival is only 0.7 m/s over the guessed stick floor. A real thrower lobs differently.
+- So with a forward release the AK60-6 set has a robust throw at 1.0 m. Whether it holds against jitter and the stick limits is DART-49; whether a lob works at 1.4 and 1.8 m is DART-50.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.
