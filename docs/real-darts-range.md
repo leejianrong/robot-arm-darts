@@ -282,6 +282,18 @@ A robust throw at 1.0 m (DART-48): the ladder's 0% at 1.0 m was not the end. `da
 - It is outside the human bands: the angle is far above 10 to 25 degrees, and the 2.7 m/s arrival is only 0.7 m/s over the guessed stick floor. A real thrower lobs differently.
 - So with a forward release the AK60-6 set has a robust throw at 1.0 m. Whether it holds against jitter and the stick limits is DART-49; whether a lob works at 1.4 and 1.8 m is DART-50.
 
+Stressing the 1.0 m lobs (DART-49), seeds 1 and 3, same throws rescored by `darts finscan --jitters-ms` and `--limits`, plus the stick speed floor changed in `board.stick_min_speed_m_s`:
+
+| Change | Seed 1 | Seed 3 |
+|---|---|---|
+| Jitter 0 / 10 / 20 / 30 ms | 100 / 94 / 33 / 33% | 100 / 93 / 33 / 33% |
+| Stick angle limit 0.5 / 0.7 / 0.9 / 1.1 / 1.4 rad | 74 / 81 / 94 / 100 / 100% | 67 / 81 / 93 / 100 / 100% |
+| Stick speed floor 1.5 / 2.0 / 2.5 / 2.8 / 3.2 m/s | 94 / 94 / 67 / 33 / 33% | 93 / 93 / 67 / 33 / 0% |
+
+- **Timing.** Fine up to 10 ms early or late, then only the on-time third sticks at 20 ms: the cliff is between 10 and 20 ms. That is the same range as the 1.8 m throw, and far worse than the 0.5 m throw (100% at 30 ms).
+- **Stick speed decides it.** The lobs arrive at 2.7 to 2.8 m/s, so a floor of 2.5 m/s drops them to 67% and 2.8 m/s to a third. The angle limit matters less (above 0.9 rad all sticks; at 0.5 rad it falls to two thirds). `stick_min_speed_m_s` is a guess (ADR-0005), so the 1.0 m throw rests on a number nobody has measured.
+- The 1.0 m result is therefore a real finding, not a design: it needs a measured cork stick speed (DART-40's flight data plus a board test) before the board moves.
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.
