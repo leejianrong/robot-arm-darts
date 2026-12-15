@@ -22,6 +22,7 @@ Trust the code over the docs where they disagree, then fix the docs. Built throu
 - A sweep or training result that looks too good (release speed over 6 m/s, hits from a downward release) is a solver or collision artifact until proven otherwise.
 - A training result with a high on-board rate and a low stuck rate is farming bounces (the 20k pilot did: 100% / 0%). Reward and `tip_error_m` count only darts that stick.
 - Aero coefficients and the stick thresholds are guesses until real data exists (ADR-0005).
+- Compare search variants on at least 3 seeds (`darts stickexp`); one seed has misled by 40 points. Rescore a saved throw with `darts finscan` instead of searching again.
 - Never print or commit the RunPod API key; it comes from the environment only.
 
 ## Workflow

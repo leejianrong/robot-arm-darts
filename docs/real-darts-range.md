@@ -199,7 +199,7 @@ Reading:
 - **Where the releases are human-like.** At 1.8 m and 2.37 m the speed (4.8 to 5.4 m/s) and angle (23 to 24 degrees) fall inside the bands, though the angle is steeper than a human's 16 degrees and the spin is 22 to 32 rad/s.
 - **Stick rate is stuck at 35 to 56%, as in DART-34.** More distance did not make it worse, which fits "the knife-edge is structural" more than "2.37 m is out of reach".
 
-Next steps this points to (not done): a longer or wider search at 1.0 m to see whether 0% is a search failure; allow the search to release further forward; the wrist_flex power variant and a spin-cancelling wrist (DART-37).
+Next steps this pointed to (DART-37): a longer or wider search at 1.0 m (done in DART-48: a lob sticks 93 to 94%), releasing further forward (DART-48 to 50), and the wrist_flex power variant and a spin-cancelling wrist (not done, DART-41).
 
 ## Why the best throws stick about half the time (DART-37, 2026-11-10)
 
