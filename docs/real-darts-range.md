@@ -294,6 +294,17 @@ Stressing the 1.0 m lobs (DART-49), seeds 1 and 3, same throws rescored by `dart
 - **Stick speed decides it.** The lobs arrive at 2.7 to 2.8 m/s, so a floor of 2.5 m/s drops them to 67% and 2.8 m/s to a third. The angle limit matters less (above 0.9 rad all sticks; at 0.5 rad it falls to two thirds). `stick_min_speed_m_s` is a guess (ADR-0005), so the 1.0 m throw rests on a number nobody has measured.
 - The 1.0 m result is therefore a real finding, not a design: it needs a measured cork stick speed (DART-40's flight data plus a board test) before the board moves.
 
+How far the lob reaches (DART-50): `darts stickexp --variants forward --seeds 1 2 3 --maxiter 120` at 1.4 and 1.8 m, same settings as the 1.0 m run:
+
+| Distance | Seed 1 | Seed 2 | Seed 3 | Release of the best seeds |
+|---|---|---|---|---|
+| 1.0 m | 94% | 0% | 93% | 0.4 m ahead, 45 to 48 deg |
+| 1.4 m | 59% | 46% | 67% | seeds 1 and 3: 0.35 m ahead, 40 to 43 deg |
+| 1.8 m | 57% | 57% | 59% | all seeds: 0.09 m behind, 23 deg (the flat throw) |
+
+- The lob stops working past 1.0 m. At 1.4 m two seeds still choose it but stick only 59 and 67%, under the 80% bar, and at 1.8 m every seed gives the flat throw of the baseline (57 to 59%, as without the forward floor), paying the floor's penalty rather than lobbing.
+- So the 1.0 m lob is a short-range answer, and with it the usable range of the AK60-6 set on a robust throw is about 1.0 m under these guesses, not 1.8 m. The gap to 2.37 m is larger than the ladder suggested, and it depends on the guessed stick speed (see above).
+
 Not tried: a cradle pad grip (a model change to `GRIP_*` and the release dynamics), a spin-cancelling wrist trajectory beyond the linear sweep, and a looser stick criterion. Not conclusive: single seed, one budget; the 3 to 4 point differences between rows are noise.
 
 2.37 m and the move off 0.5 m stay blocked on real flight data or a different release mechanism.
