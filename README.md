@@ -58,6 +58,8 @@ Train a PPO correction on the hand throw (on a RunPod pod via `scripts/pod_train
 
 `darts.arm` puts the simulated and the real arm behind one `Arm` protocol (`prepare`, `set_targets`, `open_gripper`, `read_state`, `wait`). `plan(params)` turns a throw into timed commands, `run(arm, commands)` plays them on any arm and returns a log (`write_log` and `read_log` keep it as JSON lines). `SimArm` drives the MuJoCo arm; `LeRobotArm` is a stub over LeRobot's `send_action` and `get_observation` that has not touched hardware.
 
+`darts ladder` runs the robust throw search at a ladder of board distances for a power set (`docs/real-darts-range.md`). `darts stickexp` runs that search per named variant and seed and prints the stick rate of each; `darts finscan` rescores a saved throw against the fin torque, the stick-angle limit or the release jitter. The results are in the same doc.
+
 `darts sysid` fits servo gain, latency and jaw delay to arm logs (`docs/sysid.md`: latency and jaw delay are recovered from logs with 1% noise, the gain only from clean logs, and the fit reports which).
 
 Training can redraw the uncertain numbers every episode: `DartThrowEnv(twin, randomise=True)` scales servo gains and torque, dart mass, pad friction and the aero guesses within the `randomise` fractions in `twin.yaml` (`darts.randomise.sample`). Latency and jaw delay are in the model but 0 until measured, so they are not randomised.
