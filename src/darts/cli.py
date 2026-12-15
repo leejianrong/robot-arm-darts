@@ -1,6 +1,7 @@
 """`darts` command line entry point."""
 
 import argparse
+import functools
 import json
 import math
 import sys
@@ -13,11 +14,24 @@ from darts.sim import ThrowParams, ThrowSim, assets_available
 from darts.sweep import sweep
 from darts.twin import load_twin
 
+AK60_POWER = "9:33.5:0.38:0.38"  # N.m:rad/s:shoulder kg:elbow kg, the AK60-6 power set
 
+
+def _needs_assets(command):
+    """Exit 2 with a hint instead of a traceback when the Menagerie model is not fetched."""
+
+    @functools.wraps(command)
+    def run(args: argparse.Namespace) -> int:
+        if not assets_available():
+            print("SO-101 assets missing: run `make assets`", file=sys.stderr)
+            return 2
+        return command(args)
+
+    return run
+
+
+@_needs_assets
 def _scripted(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     twin = load_twin(args.twin)
     report, best = sweep(
         twin, seed=args.seed, maxiter=args.maxiter, popsize=args.popsize, robust=args.robust
@@ -49,10 +63,8 @@ def _scripted(args: argparse.Namespace) -> int:
     return 0 if report.reaches_board else 1
 
 
+@_needs_assets
 def _drop(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     sim = ThrowSim(load_twin(args.twin))
     ang = math.radians(args.angle)
     vel = (args.speed * math.cos(ang), 0.0, args.speed * math.sin(ang))
@@ -78,10 +90,8 @@ def _load_policy(path: str):
     return load_policy(path)
 
 
+@_needs_assets
 def _train(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     try:
         from darts.train import train
     except ImportError:
@@ -95,10 +105,8 @@ def _train(args: argparse.Namespace) -> int:
     return 0  # the Q13 verdict is in metrics.json; a finished run is not a failure
 
 
+@_needs_assets
 def _basemap(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.basemap import run
 
     m = run(load_twin(args.twin), args.targets, args.budget, args.workers, args.rounds, args.seed,
@@ -107,10 +115,8 @@ def _basemap(args: argparse.Namespace) -> int:
     return 0 if m["fit"] else 1
 
 
+@_needs_assets
 def _eval(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.env import DartThrowEnv, ObsNoise
     from darts.evaluate import evaluate
 
@@ -123,10 +129,8 @@ def _eval(args: argparse.Namespace) -> int:
     return 0 if result["meets_q13"] else 1
 
 
+@_needs_assets
 def _replay(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.env import DartThrowEnv
     from darts.interface import decode_action
     from darts.render import render_throw
@@ -142,10 +146,8 @@ def _replay(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _game(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from dataclasses import asdict
 
     from darts.match import play, sim_thrower
@@ -166,10 +168,8 @@ def _game(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _sysid(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.arm import read_log
     from darts.sysid import fit
 
@@ -178,10 +178,8 @@ def _sysid(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _ladder(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     import dataclasses
 
     from darts.ladder import farthest_robust, ladder, parse_power
@@ -209,10 +207,8 @@ def _ladder(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _stickexp(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     import dataclasses
 
     from darts.ladder import parse_power
@@ -226,10 +222,8 @@ def _stickexp(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _finscan(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     import dataclasses
 
     from darts import finscan
@@ -261,10 +255,8 @@ def _finscan(args: argparse.Namespace) -> int:
     return 0
 
 
+@_needs_assets
 def _visibility(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.env import DartThrowEnv
     from darts.interface import decode_action
     from darts.sim import ThrowSim, build_model
@@ -292,10 +284,8 @@ def _visibility(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+@_needs_assets
 def _estimate(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.estimate import measure
 
     m = measure(load_twin(args.twin), args.n, args.seed, not args.clean)
@@ -303,10 +293,8 @@ def _estimate(args: argparse.Namespace) -> int:
     return 0 if m["board_plane_error_m"]["p95"] <= args.max_p95 else 1
 
 
+@_needs_assets
 def _robust(args: argparse.Namespace) -> int:
-    if not assets_available():
-        print("SO-101 assets missing: run `make assets`", file=sys.stderr)
-        return 2
     from darts.robust import robustness
 
     params = ThrowParams(**json.loads(Path(args.report).read_text())["best_params"])
@@ -394,9 +382,7 @@ def main(argv: list[str] | None = None) -> int:
     la = sub.add_parser("ladder", help="robust throw search at a ladder of board distances")
     la.add_argument("--distances", type=float, nargs="+", default=[0.5, 1.0, 1.4, 1.8, 2.1, 2.37])
     la.add_argument("--lean", type=float, nargs="+", default=[0.4, 0.2], help="first at every rung")
-    la.add_argument(
-        "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
-    )
+    la.add_argument("--power", default=AK60_POWER, help="AK60-6: N.m:rad/s:shoulder kg:elbow kg")
     la.add_argument("--workers", type=int, default=6)
     la.add_argument("--maxiter", type=int, default=60)
     la.add_argument("--popsize", type=int, default=20)
@@ -407,9 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     sx.add_argument("--distance", type=float, default=1.8)
     sx.add_argument("--variants", nargs="+", default=["baseline"])
     sx.add_argument("--seeds", type=int, nargs="+", default=[1])
-    sx.add_argument(
-        "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
-    )
+    sx.add_argument("--power", default=AK60_POWER, help="AK60-6: N.m:rad/s:shoulder kg:elbow kg")
     sx.add_argument("--workers", type=int, default=6)
     sx.add_argument("--maxiter", type=int, default=60)
     sx.add_argument("--popsize", type=int, default=20)
@@ -417,9 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     fs = sub.add_parser("finscan", help="arrival angle against fin torque for a stickexp throw")
     fs.add_argument("row", help="JSON from `darts stickexp` (first row is used)")
     fs.add_argument("--out", default="runs/finscan/finscan", help="writes .csv and .svg")
-    fs.add_argument(
-        "--power", default="9:33.5:0.38:0.38", help="AK60-6: N.m:rad/s:shoulder kg:elbow kg"
-    )
+    fs.add_argument("--power", default=AK60_POWER, help="AK60-6: N.m:rad/s:shoulder kg:elbow kg")
     fs.add_argument(
         "--limits",
         type=float,
