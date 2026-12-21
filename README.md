@@ -52,7 +52,7 @@ $ uv run darts eval --policy hand --n 100
 
 Fit a base throw for every board target (a search per target, then a cubic map; run it on a pod with `JOB=basemap scripts/pod_train.sh`): `darts basemap --targets 80 --workers 16 --out runs/basemap`. It writes `basemap.json` and held-out results against the hand throw; score it with `darts eval --policy runs/basemap/basemap.json`. The fitted map from the 1.4 m stand is saved as `docs/baselines/basemap.json`: on 100 fresh seeds it sticks 94 to 99% with a median miss of 2.4 to 2.8 cm, against 100% and 6.6 cm for the hand throw (which hugs the board centre).
 
-Train a PPO correction on the hand throw (on a RunPod pod via `scripts/pod_train.sh`, not the laptop): `darts train --steps 200000 --eval-every 10000 --max-seconds 5000`. It logs a held-out `EVAL` line and saves a checkpoint at each interval, aborts on a stop rule, and ends with the held-out result at nominal and extreme aero values in `metrics.json`.
+Train a PPO correction on the hand throw (locally on a machine with RAM to spare, or on a RunPod pod via `scripts/pod_train.sh`): `darts train --steps 200000 --eval-every 10000 --max-seconds 5000`. It logs a held-out `EVAL` line and saves a checkpoint at each interval, aborts on a stop rule, and ends with the held-out result at nominal and extreme aero values in `metrics.json`.
 
 `darts.strategy.choose_target(remaining)` picks the next dart in 501 double-out (treble 20 while far from out, a single that leaves D16, then the double or the bull) and `aim_point` gives its board offset; the game turn loop that uses it is still to come.
 
