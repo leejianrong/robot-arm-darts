@@ -142,14 +142,16 @@ def _callback(twin: Twin, scale: float, out: Path, eval_every: int, max_seconds:
 def train(
     twin: Twin, steps: int, n_envs: int, seed: int, scale: float, out: Path,
     eval_every: int = 10_000, max_seconds: float | None = None, n_steps: int = 64,
-    batch_size: int = 256,
+    batch_size: int = 256, randomise: bool = False,
 ) -> dict:  # fmt: skip
     from stable_baselines3 import PPO
     from stable_baselines3.common.monitor import Monitor
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
     def make():
-        return Monitor(ResidualEnv(DartThrowEnv(twin), scale))  # Monitor logs ep_rew_mean
+        return Monitor(
+            ResidualEnv(DartThrowEnv(twin, randomise=randomise), scale)
+        )  # Monitor logs ep_rew_mean
 
     venv = (
         SubprocVecEnv([make] * n_envs, start_method="forkserver")
@@ -172,12 +174,19 @@ def train(
     (out / "policy.json").write_text(json.dumps({"scale": scale}))
     env = DartThrowEnv(twin)
     learned = learned_policy(model, scale)
+    rand_env = DartThrowEnv(twin, randomise=True)  # the same seed draws the same arm
     robust = {  # a policy that only works at the nominal aero numbers is not a result
         str(c): evaluate(DartThrowEnv(aero_variant(twin, *c)), learned, PROGRESS_SEEDS)
         for c in AERO_CORNERS
     }
     metrics = {
-        "config": {"steps": steps, "n_envs": n_envs, "seed": seed, "scale": scale},
+        "config": {
+            "steps": steps,
+            "n_envs": n_envs,
+            "seed": seed,
+            "scale": scale,
+            "randomise": randomise,
+        },
         "train_seconds": round(seconds, 1),
         "aborted": progress.abort or None,
         "train_throws": progress.throws,
@@ -185,6 +194,8 @@ def train(
         "aero_corners": robust,
         "baseline_hand": evaluate(env, hand_tuned_policy, HELD_OUT_SEEDS),
         "held_out": evaluate(env, learned, HELD_OUT_SEEDS),
+        "baseline_hand_randomised": evaluate(rand_env, hand_tuned_policy, HELD_OUT_SEEDS),
+        "held_out_randomised": evaluate(rand_env, learned, HELD_OUT_SEEDS),
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     return metrics
