@@ -52,6 +52,37 @@ def jitter_scan(twin: Twin, params: ThrowParams, jitters_s: tuple[float, ...]) -
     ]
 
 
+def _brake_cell(args: tuple) -> dict:
+    twin, params, lead_s, dq = args
+    brake = dataclasses.replace(
+        params,
+        wrist_brake_t_s=max(0.0, params.t_release_s - lead_s),
+        wrist_brake_q=params.q_end[2] + dq,
+    )
+    r = ThrowSim(twin).throw(brake)
+    return {
+        "lead_ms": 1000 * lead_s,
+        "dq_rad": dq,
+        "stick_rate": robustness(twin, brake)["stuck_rate"],
+        "release_spin_rad_s": r.release_spin_rad_s,
+        "arrival_deg": math.degrees(r.arrival_angle_rad),
+        "miss_cm": 100 * r.miss_m,
+    }
+
+
+def brake_scan(
+    twin: Twin, params: ThrowParams, leads_s: tuple[float, ...], dqs: tuple[float, ...],
+    workers: int = 8,
+) -> list[dict]:  # fmt: skip
+    """The 54-variant stick rate when the wrist turns toward `q_end + dq` the last `lead` seconds
+    before release (DART-41). A lead of 0 with dq of 0 is the original throw."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    cells = [(twin, params, lead, dq) for lead in leads_s for dq in dqs]
+    with ProcessPoolExecutor(workers) as ex:
+        return list(ex.map(_brake_cell, cells))
+
+
 def to_csv(rows: list[dict]) -> str:
     cols = list(rows[0])
     return "\n".join([",".join(cols)] + [",".join(str(r[c]) for c in cols) for r in rows]) + "\n"
@@ -121,6 +152,7 @@ __all__ = [
     "scan",
     "threshold_scan",
     "jitter_scan",
+    "brake_scan",
     "to_csv",
     "to_svg",
     "passing_bands",
