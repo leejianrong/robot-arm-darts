@@ -143,6 +143,7 @@ def train(
     twin: Twin, steps: int, n_envs: int, seed: int, scale: float, out: Path,
     eval_every: int = 10_000, max_seconds: float | None = None, n_steps: int = 64,
     batch_size: int = 256, randomise: bool = False, noise: ObsNoise | None = None,
+    vary_board: bool = False,
 ) -> dict:  # fmt: skip
     from stable_baselines3 import PPO
     from stable_baselines3.common.monitor import Monitor
@@ -150,7 +151,9 @@ def train(
 
     def make():
         return Monitor(
-            ResidualEnv(DartThrowEnv(twin, noise=noise, randomise=randomise), scale)
+            ResidualEnv(
+                DartThrowEnv(twin, noise=noise, randomise=randomise, vary_board=vary_board), scale
+            )
         )  # Monitor logs ep_rew_mean
 
     venv = (
@@ -187,6 +190,7 @@ def train(
             "scale": scale,
             "randomise": randomise,
             "obs_noise": noise is not None,
+            "vary_board": vary_board,
         },
         "train_seconds": round(seconds, 1),
         "aborted": progress.abort or None,
@@ -197,6 +201,7 @@ def train(
         "held_out": evaluate(env, learned, HELD_OUT_SEEDS),
         "baseline_hand_randomised": evaluate(rand_env, hand_tuned_policy, HELD_OUT_SEEDS),
         "held_out_randomised": evaluate(rand_env, learned, HELD_OUT_SEEDS),
+        "held_out_shifted": evaluate(DartThrowEnv(twin, vary_board=True), learned, HELD_OUT_SEEDS),
         "held_out_noisy": evaluate(DartThrowEnv(twin, noise=noise), learned, HELD_OUT_SEEDS)
         if noise
         else None,

@@ -1,6 +1,7 @@
 # pyright: reportAttributeAccessIssue=false
 """SO-101 on a stand, a dart held by jaw friction, and a scripted planar throw (V1)."""
 
+import dataclasses
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -192,6 +193,18 @@ class ThrowSim:
         self._dart_qadr = int(m.jnt_qposadr[m.body_jntadr[self._dart_body]])
         self._dart_vadr = int(m.jnt_dofadr[m.body_jntadr[self._dart_body]])
         self._gripper_geoms = _hand_collision_geoms(m)
+
+    def move_board(self, distance_m: float, centre_height_m: float) -> None:
+        """Put the board somewhere else without rebuilding the model (training varies the pose)."""
+        board = dataclasses.replace(
+            self.twin.board, distance_m=distance_m, centre_height_m=centre_height_m
+        )
+        self.twin = dataclasses.replace(self.twin, board=board)
+        m = self.model
+        m.geom_pos[self._board_geom] = [distance_m + 0.01, 0.0, centre_height_m]
+        paint = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "board_paint")
+        if paint >= 0:  # only in the visual model
+            m.geom_pos[paint] = [distance_m - 0.0005, 0.0, centre_height_m]
 
     def _qadr(self, joint: str) -> int:
         return int(self.model.jnt_qposadr[self._jid[joint]])

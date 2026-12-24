@@ -169,3 +169,24 @@ def test_zero_noise_changes_nothing():
     obs, info = DartThrowEnv(twin).reset(seed=1)
     y, z = info["target_yz_m"]
     assert (obs == target_state(twin, y, z).to_array()).all()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not assets_available(), reason="needs the Menagerie assets")
+def test_vary_board_moves_the_board_in_the_state_and_in_the_model():
+    from darts.env import BOARD_SHIFT_X_M, BOARD_SHIFT_Z_M
+
+    twin = load_twin("twin.yaml")
+    env = DartThrowEnv(twin, vary_board=True)
+    seen = set()
+    for seed in range(5):
+        obs, _ = env.reset(seed=seed)
+        b, nominal = env.twin.board, twin.board
+        assert BOARD_SHIFT_X_M[0] <= b.distance_m - nominal.distance_m <= BOARD_SHIFT_X_M[1]
+        assert (
+            BOARD_SHIFT_Z_M[0] <= b.centre_height_m - nominal.centre_height_m <= BOARD_SHIFT_Z_M[1]
+        )
+        assert env.sim.twin.board == b
+        assert env.sim.model.geom_pos[env.sim._board_geom][0] == pytest.approx(b.distance_m + 0.01)
+        seen.add(round(b.distance_m, 4))
+    assert len(seen) == 5 and twin.board.distance_m == load_twin("twin.yaml").board.distance_m
