@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help assets install lint typecheck test test-all check hooks
+.PHONY: help assets install lint typecheck test test-all check train-smoke hooks
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -26,6 +26,10 @@ test-all: ## Fast + integration layers
 	uv run pytest
 
 check: lint typecheck test ## Pre-push gate (mirrors cheap CI jobs)
+
+train-smoke: ## 1-minute training check (2048 steps); fails on an abort or a diverged throw
+	uv run --extra train darts train --steps 2048 --n-envs 4 --n-steps 128 --batch-size 128 --eval-every 1024 --out runs/smoke > /dev/null
+	python3 -c "import json,sys; m=json.load(open('runs/smoke/metrics.json')); print('train-smoke: aborted', m['aborted'], 'diverged', m['train_diverged']); sys.exit(bool(m['aborted'] or m['train_diverged']))"
 
 hooks: ## Install the pre-push hook
 	git config core.hooksPath .githooks

@@ -8,7 +8,7 @@ Trust the code over the docs where they disagree, then fix the docs. Built throu
 
 ## Commands
 
-- `make install`, `make assets`, `make hooks` once per clone; `make check` is the pre-push gate; `make test-all` adds the integration layer.
+- `make install`, `make assets`, `make hooks` once per clone; `make check` is the pre-push gate; `make test-all` adds the integration layer; `make train-smoke` is the 1-minute training check before a long run.
 - `make assets` fetches the pinned Menagerie SO-101 model into the gitignored `assets/menagerie/`. Integration tests skip without it; the render tests (camera marker, visibility) also need `MUJOCO_GL=osmesa` and skip otherwise.
 - Python 3.12, uv. Training and rendering run locally on a machine with RAM to spare, or on RunPod (ADR-0002); `darts throw` and `darts replay` render video, which needs `libosmesa6` and `MUJOCO_GL=osmesa` locally (about 80 s a clip), or on a CPU pod (`JOB=render`, same pixels as the laptop; EGL fails without a GPU, `docs/camera-mast.md`).
 
