@@ -44,4 +44,4 @@ V5 is the same run as V4 with `--randomise`, which redraws servo gain and torque
 
 V5 at the two aero corners: 100% stuck, median 2.0-2.1 cm.
 
-Against the card's criteria: under randomisation V5 is far inside "80% on board, median at most 5 cm" (100%, 2.6 cm). The nominal criterion, "no more than 1 cm worse than V4", is missed by a hair: 1.04 cm. V4 also holds up well under randomisation (99%, 2.3 cm), so randomised training buys about 0.3 cm and one more throw on board, and costs about 1 cm on the nominal twin. This is one seed and a shortened V5 run, and the 3-seed spread (DART-55) says how much of the 1.04 cm is noise.
+Against the card's criteria: under randomisation V5 is far inside "80% on board, median at most 5 cm" (100%, 2.6 cm). The nominal criterion, "no more than 1 cm worse than V4", is missed by a hair: 1.05 cm. V4 also holds up well under randomisation (99%, 2.3 cm), so randomised training buys about 0.3 cm and one more throw on board, and costs about 1 cm on the nominal twin. This is one seed and a shortened V5 run, and the 3-seed spread (DART-55) says how much of the 1.05 cm is noise.
