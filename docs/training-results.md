@@ -45,3 +45,17 @@ V5 is the same run as V4 with `--randomise`, which redraws servo gain and torque
 V5 at the two aero corners: 100% stuck, median 2.0-2.1 cm.
 
 Against the card's criteria: under randomisation V5 is far inside "80% on board, median at most 5 cm" (100%, 2.6 cm). The nominal criterion, "no more than 1 cm worse than V4", is missed by a hair: 1.05 cm. V4 also holds up well under randomisation (99%, 2.3 cm), so randomised training buys about 0.3 cm and one more throw on board, and costs about 1 cm on the nominal twin. This is one seed and a shortened V5 run, and the 3-seed spread (DART-55) says how much of the 1.05 cm is noise.
+
+The full 200,000-step V5 rerun (`runs/dart18b`, 6229 s, no abort) gave a nominal median of 3.0 cm and a randomised median of 2.4 cm (100% on board in both, p90 8.8 and 8.4 cm; aero corners 100% stuck, 2.1 cm). So the nominal gap to V4 is 1.4 cm, not smaller: the two V5 runs differ by 0.5 cm on the same seed set, which is the run-to-run noise to beat, and the "within 1 cm of V4 on the nominal twin" criterion is missed in both. Randomised training did not buy robustness here, because V4 already holds up under randomisation (99%, 2.3 cm).
+
+## Training on the estimator's error (DART-25)
+
+`darts train --obs-noise docs/baselines/estimator_error.json` adds the camera's measured error (about 4-5 mm per axis, 0.7 degrees of board tilt) to what the policy sees in training. 200,000 steps, 8 envs, 864 s, no abort. Held-out seeds 10000-10099, estimator error in the loop:
+
+| | on board, median, p90 |
+|---|---|
+| hand throw | 100%, 7.7 cm, 17.2 cm |
+| V4 (perfect-state training) | 100%, 1.6 cm, 8.5 cm |
+| trained on the estimator error | 100%, 1.7 cm, 8.6 cm |
+
+The median is well inside the 4 cm criterion, but training on the noise does not beat V4: 1.7 against 1.6 cm is a tie. That is expected, because the camera error (5 mm) is small next to the policy's own 1.5 cm error, so there is little noise to learn around. What this does not show is the chain from rendered frames: the noise here is the measured error model, not `state_from_frame` on real renders.

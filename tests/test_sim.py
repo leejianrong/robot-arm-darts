@@ -196,16 +196,20 @@ def test_training_logs_progress_and_stops_on_its_time_budget(twin, tmp_path, mon
 
     pytest.importorskip("stable_baselines3")
     import darts.train as t
+    from darts.env import ObsNoise
 
     monkeypatch.setattr(t, "PROGRESS_SEEDS", [10_000, 10_001])
     monkeypatch.setattr(t, "HELD_OUT_SEEDS", [10_000, 10_001])
     monkeypatch.setattr(t, "REGRESSION", 2.0)  # two seeds are too noisy for the regression rule
-    m = t.train(twin, 4096, 1, 0, 0.25, tmp_path, eval_every=1, max_seconds=0.0, randomise=True)
+    noise = ObsNoise((0.005, 0.005, 0.005), 0.01)
+    m = t.train(
+        twin, 4096, 1, 0, 0.25, tmp_path, eval_every=1, max_seconds=0.0, randomise=True, noise=noise
+    )
     rows = [json.loads(line) for line in (tmp_path / "metrics.jsonl").read_text().splitlines()]
     assert rows and {"steps", "on_board", "diverged_rate", "hand_on_board"} <= rows[0].keys()
     assert (tmp_path / "checkpoint.zip").exists() and (tmp_path / "policy.zip").exists()
     assert m["aborted"] == "time budget 0s used" and (tmp_path / "abort.txt").exists()
-    assert len(m["aero_corners"]) == 2
+    assert len(m["aero_corners"]) == 2 and m["held_out_noisy"]
     assert (
         m["config"]["randomise"] and {"held_out_randomised", "baseline_hand_randomised"} <= m.keys()
     )
