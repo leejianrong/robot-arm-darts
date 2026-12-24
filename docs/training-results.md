@@ -72,3 +72,16 @@ The DART-14 setup (nominal twin, 200,000 steps, 8 envs) with `--seed` 0 to 3, he
 | 3 | 100% | 100% | 1.43 cm | 8.8 cm | 100%, 100% |
 
 The nominal result is stable: the median moves by 0.07 cm across seeds, far less than the search results did. That corrects the DART-18 note above: the 1.05 to 1.4 cm gap between V5 and V4 is not training-seed noise (the two V5 runs differ by 0.5 cm, but V4 does not move at all), so randomised training really costs accuracy on the nominal twin at this setting.
+
+## Camera to throw, end to end (DART-25)
+
+`darts estimate --policies runs/dart14/policy.zip runs/dart25/policy.zip hand --n 100 --seed 10000 --shift S` renders the mast camera's frame of the board, degrades it (lighting, blur, noise), reads the state with `state_from_frame`, throws each policy on the true board and scores the dart against the target on that board. The same frames go to every policy. `--shift` scales how far the board is moved from its nominal pose (0 to +10 cm in distance, ±10 cm in height at 1; the detector test range). Detector failures: 0 of 100 in both runs.
+
+| | shift 0 (board in place): stuck, median, p90 | shift 1 (board moved): stuck, median of the stuck |
+|---|---|---|
+| hand throw | 100%, 7.7 cm, 18.1 cm | 70%, 12.4 cm |
+| V4 (perfect-state training) | 100%, 1.9 cm, 8.6 cm | 69%, 5.3 cm |
+| trained on the camera error | 100%, 2.0 cm, 8.7 cm | 69%, 5.4 cm |
+
+- **The chain works with the board in place**: real rendered frames give a 1.9-2.0 cm median over 100 throws, inside the 4 cm criterion, but the noise-trained policy ties V4 again (it is 0.1 cm worse).
+- **Moving the board is the real problem, not the camera.** A board 5 cm nearer or 10 cm farther makes 30% of throws miss even for the hand throw, and none of the policies (trained only with the board at 0.5 m) compensates. The camera error (5 mm) is negligible next to this. A policy that reads the board distance from the camera has to be trained with the board pose varied; none has been.
