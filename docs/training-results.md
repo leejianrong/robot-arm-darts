@@ -96,5 +96,8 @@ The nominal result is stable: the median moves by 0.07 cm across seeds, far less
 | V4 (board at 0.5 m in training) | 100%, 1.9 cm, 8.6 cm | 69%, 5.3 cm |
 | `--vary-board`, scale 0.25, 200k steps (923 s) | 100%, 6.4 cm, 13.8 cm | 97%, 7.0 cm, 19.3 cm |
 | `--vary-board`, scale 0.5, 400k steps (1752 s) | 100%, 4.0 cm, 9.6 cm | 96%, 5.5 cm, 17.9 cm |
+| `--vary-board`, scale 1.0, 800k steps (3994 s) | 100%, 3.4 cm, 8.7 cm | 99%, 4.0 cm, 15.2 cm |
 
 Training on a moved board fixes the misses (69% to 96-97% stuck) but costs accuracy: the best run is 5.5 cm with the board moved and 4.0 cm in place, against V4's 1.9 cm in place. A larger correction scale and more steps helped (7.0 to 5.5 cm), so the policy was still improving. The DART-57 criteria (at least 95% stuck and a median of 4 cm or less with the board moved; no more than 1 cm worse than V4 in place) are met for the stick rate only. One seed per row. What has not been tried: more steps again, scale 1.0, a larger network.
+
+The third run (scale 1.0, 800k steps) gets the board-moved result to 99% stuck and a 4.02 cm median, 0.02 cm over the 4 cm target, and 3.4 cm in place, 1.5 cm worse than V4 (the criterion allows 1 cm). Each doubling of steps and scale has bought about 1.5 cm, so the next move is a larger network (`net_arch` is [64, 64]) or more steps, not a different setup. The p90 with the board moved stays high (15-19 cm): the worst throws are far from the nominal board pose.
