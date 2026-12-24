@@ -9,6 +9,7 @@ import numpy as np
 
 from darts.camera import pose
 from darts.detect import detect_board
+from darts.env import BOARD_SHIFT_X_M, BOARD_SHIFT_Z_M
 from darts.interface import BOARD_NORMAL, REST_JOINTS, State, decode_action
 from darts.sim import ThrowSim, build_model
 from darts.twin import Twin
@@ -61,7 +62,7 @@ def end_to_end(twin: Twin, policies: dict, n: int = 100, seed: int = 0, shift: f
     errs: dict[str, list[float]] = {k: [] for k in policies}
     failed = 0
     for _ in range(n):
-        dx, dz = shift * rng.uniform(-0.05, 0.1), shift * rng.uniform(-0.1, 0.1)
+        dx, dz = shift * rng.uniform(*BOARD_SHIFT_X_M), shift * rng.uniform(*BOARD_SHIFT_Z_M)
         board = dataclasses.replace(
             twin.board,
             distance_m=twin.board.distance_m + dx,
@@ -105,7 +106,7 @@ def measure(twin: Twin, n: int = 100, seed: int = 0, noisy: bool = True) -> dict
     rng = np.random.default_rng(seed)
     errs, tilts, failed = [], [], 0
     for _ in range(n):
-        dx, dz = rng.uniform(-0.05, 0.1), rng.uniform(-0.1, 0.1)
+        dx, dz = rng.uniform(*BOARD_SHIFT_X_M), rng.uniform(*BOARD_SHIFT_Z_M)
         board = dataclasses.replace(
             twin.board,
             distance_m=twin.board.distance_m + dx,

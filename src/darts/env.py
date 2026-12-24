@@ -17,6 +17,9 @@ from darts.twin import Twin
 
 log = logging.getLogger(__name__)
 
+BOARD_SHIFT_X_M = (-0.05, 0.10)  # how far the board may sit from nominal, towards or away
+BOARD_SHIFT_Z_M = (-0.10, 0.10)  # and up or down
+
 
 @dataclass(frozen=True)
 class ObsNoise:
@@ -59,10 +62,12 @@ class DartThrowEnv(gym.Env):
         sim: ThrowSim | None = None,
         noise: ObsNoise | None = None,
         randomise: bool = False,
+        vary_board: bool = False,
     ):
         self.twin = twin
         self._nominal = twin
         self.randomise = randomise
+        self.vary_board = vary_board
         self.noise = noise or ObsNoise()
         self._obs_now = np.zeros(STATE_DIM)
         self.sim = sim or ThrowSim(twin)
@@ -76,6 +81,13 @@ class DartThrowEnv(gym.Env):
         if self.randomise:  # a fresh arm and dart each episode; same seed, same arm
             self.twin = sample(self._nominal, self.np_random)
             self.sim = ThrowSim(self.twin)
+        if self.vary_board:  # a board somewhere near where the camera says it is
+            b = self._nominal.board
+            self.sim.move_board(
+                b.distance_m + self.np_random.uniform(*BOARD_SHIFT_X_M),
+                b.centre_height_m + self.np_random.uniform(*BOARD_SHIFT_Z_M),
+            )
+            self.twin = self.sim.twin
         self._seed = seed
         r = self.twin.board.radius_m * np.sqrt(self.np_random.uniform())  # uniform over the disc
         a = self.np_random.uniform(0.0, 2.0 * np.pi)
