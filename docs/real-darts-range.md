@@ -371,3 +371,16 @@ for deg in (10, 20, 30, 45):
         round(math.degrees(math.atan2(g * t - v * math.sin(a), v * math.cos(a)))),
     )
 ```
+
+## 2.37 m on three seeds (DART-34 closing check)
+
+`darts stickexp --distance 2.37 --variants baseline forward --seeds 1 2 3 --power 9:33.5:0.38:0.38 --workers 8` (AK60-6 with 0.38 kg on shoulder and elbow, the robust 6-variant search, 54-variant check on each result; local CPU, about an hour):
+
+| Variant | Seed | Sticks in 54 | Release x | Spin | Release angle | Arrival |
+|---|---|---|---|---|---|---|
+| baseline | 1 | 48% | -0.07 m | 32 rad/s | 23 deg | 29 deg |
+| baseline | 2 | 48% | -0.07 m | 32 rad/s | 23 deg | 29 deg |
+| baseline | 3 | 37% | -0.12 m | 27 rad/s | 30 deg | 8 deg |
+| forward floor (0.25 m) | 1, 2, 3 | 50%, 50%, 50% | -0.07 m | 32 rad/s | 23 deg | 29-30 deg |
+
+No seed reaches the 80% bar: the best is 50%. The forward floor did not move the release ahead of the base (x stays at -0.07 m), so the lob that works at 1.0 m (slow, 45 deg, 0.4 m forward) is not what the search finds here. Seeds 1 and 2 of the baseline land on the same throw. Together with the table at the top of the DART-34 section (44-57% over four power cases, 46-54% with 18 variants), the finding is that **no 80% throw at 2.37 m exists for this search, grip and joint set**, and the fast spin (27-32 rad/s) comes with the swing itself. What would change it is the untried list above: a different grip or release (DART-41) or real stick thresholds (DART-40), not more search budget.
