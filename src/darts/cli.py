@@ -93,6 +93,7 @@ def _load_policy(path: str):
 @_needs_assets
 def _train(args: argparse.Namespace) -> int:
     try:
+        from darts.env import ObsNoise
         from darts.train import train
     except ImportError:
         print("training needs the extra: `uv sync --extra train`", file=sys.stderr)
@@ -100,6 +101,7 @@ def _train(args: argparse.Namespace) -> int:
     m = train(
         load_twin(args.twin), args.steps, args.n_envs, args.seed, args.scale, Path(args.out),
         args.eval_every, args.max_seconds, args.n_steps, args.batch_size, args.randomise,
+        ObsNoise.from_estimator_json(args.obs_noise) if args.obs_noise else None,
     )  # fmt: skip
     print(json.dumps(m, indent=2))
     return 0  # the Q13 verdict is in metrics.json; a finished run is not a failure
@@ -340,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--scale", type=float, default=0.25, help="size of the learned correction")
     tr.add_argument("--n-steps", type=int, default=64, help="PPO rollout length per env")
     tr.add_argument("--batch-size", type=int, default=256, help="PPO minibatch size")
+    tr.add_argument("--obs-noise", help="an estimator_error.json: train on what the camera sees")
     tr.add_argument("--randomise", action="store_true", help="redraw the twin each episode (V5)")
     tr.add_argument("--eval-every", type=int, default=10_000, help="steps between checkpoints")
     tr.add_argument("--max-seconds", type=float, help="stop gracefully (and save) after this long")

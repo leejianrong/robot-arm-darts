@@ -12,7 +12,7 @@ from pathlib import Path
 import gymnasium as gym
 import numpy as np
 
-from darts.env import DartThrowEnv
+from darts.env import DartThrowEnv, ObsNoise
 from darts.evaluate import evaluate
 from darts.interface import State
 from darts.policies import Policy, hand_tuned_policy
@@ -142,7 +142,7 @@ def _callback(twin: Twin, scale: float, out: Path, eval_every: int, max_seconds:
 def train(
     twin: Twin, steps: int, n_envs: int, seed: int, scale: float, out: Path,
     eval_every: int = 10_000, max_seconds: float | None = None, n_steps: int = 64,
-    batch_size: int = 256, randomise: bool = False,
+    batch_size: int = 256, randomise: bool = False, noise: ObsNoise | None = None,
 ) -> dict:  # fmt: skip
     from stable_baselines3 import PPO
     from stable_baselines3.common.monitor import Monitor
@@ -150,7 +150,7 @@ def train(
 
     def make():
         return Monitor(
-            ResidualEnv(DartThrowEnv(twin, randomise=randomise), scale)
+            ResidualEnv(DartThrowEnv(twin, noise=noise, randomise=randomise), scale)
         )  # Monitor logs ep_rew_mean
 
     venv = (
@@ -186,6 +186,7 @@ def train(
             "seed": seed,
             "scale": scale,
             "randomise": randomise,
+            "obs_noise": noise is not None,
         },
         "train_seconds": round(seconds, 1),
         "aborted": progress.abort or None,
@@ -196,6 +197,9 @@ def train(
         "held_out": evaluate(env, learned, HELD_OUT_SEEDS),
         "baseline_hand_randomised": evaluate(rand_env, hand_tuned_policy, HELD_OUT_SEEDS),
         "held_out_randomised": evaluate(rand_env, learned, HELD_OUT_SEEDS),
+        "held_out_noisy": evaluate(DartThrowEnv(twin, noise=noise), learned, HELD_OUT_SEEDS)
+        if noise
+        else None,
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     return metrics
