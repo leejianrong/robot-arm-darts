@@ -37,3 +37,26 @@ def test_a_frame_round_trips_to_the_state_the_game_would_have_given(twin):
 
 def test_no_board_in_the_frame_gives_no_state(twin):
     assert state_from_frame(np.full((480, 640, 3), 20, np.uint8), twin) is None
+
+
+def test_end_to_end_throws_each_policy_on_the_same_frames(twin, monkeypatch):
+    from types import SimpleNamespace
+
+    from darts import estimate
+    from darts.policies import hand_tuned_policy
+
+    thrown = []
+
+    class FakeSim:
+        def __init__(self, truth):
+            thrown.append(truth.board.distance_m)
+
+        def throw(self, params):
+            return SimpleNamespace(stuck=True, board_yz=(0.0, 0.0))
+
+    monkeypatch.setattr(estimate, "render_frame", lambda truth, nominal: drawn_board(truth))
+    monkeypatch.setattr(estimate, "ThrowSim", FakeSim)
+    m = estimate.end_to_end(twin, {"a": hand_tuned_policy, "b": hand_tuned_policy}, n=2, shift=0.0)
+    assert m["failure_rate"] == 0.0 and set(m["policies"]) == {"a", "b"}
+    assert m["policies"]["a"]["stuck_rate"] == 1.0
+    assert thrown == [twin.board.distance_m] * 4  # shift 0: the board stays where it was

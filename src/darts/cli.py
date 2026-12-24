@@ -295,8 +295,13 @@ def _visibility(args: argparse.Namespace) -> int:
 
 @_needs_assets
 def _estimate(args: argparse.Namespace) -> int:
-    from darts.estimate import measure
+    from darts.estimate import end_to_end, measure
 
+    if args.policies:
+        policies = {p: _policy(p) for p in args.policies}
+        m = end_to_end(load_twin(args.twin), policies, args.n, args.seed, args.shift)
+        print(json.dumps(m, indent=2))
+        return 0
     m = measure(load_twin(args.twin), args.n, args.seed, not args.clean)
     print(json.dumps(m, indent=2))
     return 0 if m["board_plane_error_m"]["p95"] <= args.max_p95 else 1
@@ -437,6 +442,10 @@ def main(argv: list[str] | None = None) -> int:
     es = sub.add_parser("estimate", help="detector error over random board poses, JSON out")
     es.add_argument("--n", type=int, default=100)
     es.add_argument("--seed", type=int, default=0)
+    es.add_argument(
+        "--policies", nargs="+", help="instead: camera to throw end to end, one row per policy"
+    )
+    es.add_argument("--shift", type=float, default=1.0, help="scale of the board move (0 = none)")
     es.add_argument("--clean", action="store_true", help="no noise, blur or lighting change")
     es.add_argument("--max-p95", type=float, default=0.01, help="exit 1 above this, metres")
     es.add_argument("--twin", default="twin.yaml")

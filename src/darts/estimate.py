@@ -9,7 +9,7 @@ import numpy as np
 
 from darts.camera import pose
 from darts.detect import detect_board
-from darts.interface import BOARD_NORMAL, REST_JOINTS, State
+from darts.interface import BOARD_NORMAL, REST_JOINTS, State, decode_action
 from darts.sim import ThrowSim, build_model
 from darts.twin import Twin
 
@@ -48,6 +48,55 @@ def degrade(rgb: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         img = cv2.GaussianBlur(img, (0, 0), blur)
     img += rng.normal(0.0, rng.uniform(0.0, 4.0), img.shape)
     return np.clip(img, 0, 255).astype(np.uint8)
+
+
+def end_to_end(twin: Twin, policies: dict, n: int = 100, seed: int = 0, shift: float = 1.0) -> dict:
+    """camera -> state -> policy -> throw (DART-25). Per seed the board sits somewhere near its
+    nominal pose (as in `measure`), the mast camera's degraded frame gives the state, each policy
+    throws on the true board, and the dart is judged against the target on that true board.
+    `shift` scales how far the board is moved from nominal (0 keeps it in place, so only the
+    camera error remains). A frame the detector cannot read counts as a miss. Every policy sees
+    the same frames."""
+    rng = np.random.default_rng(seed)
+    errs: dict[str, list[float]] = {k: [] for k in policies}
+    failed = 0
+    for _ in range(n):
+        dx, dz = shift * rng.uniform(-0.05, 0.1), shift * rng.uniform(-0.1, 0.1)
+        board = dataclasses.replace(
+            twin.board,
+            distance_m=twin.board.distance_m + dx,
+            centre_height_m=twin.board.centre_height_m + dz,
+        )
+        truth = dataclasses.replace(twin, board=board)
+        r, a = twin.board.radius_m * np.sqrt(rng.uniform()), rng.uniform(0.0, 2.0 * np.pi)
+        y, z = float(r * np.sin(a)), float(r * np.cos(a))
+        state = state_from_frame(degrade(render_frame(truth, twin), rng), twin, y, z)
+        failed += state is None
+        for name, policy in policies.items():
+            miss = np.inf
+            if state is not None:
+                params, _ = decode_action(policy(state, rng))
+                res = ThrowSim(truth).throw(params)
+                if res.stuck:
+                    miss = float(np.hypot(res.board_yz[0] - y, res.board_yz[1] - z))
+            errs[name].append(miss)
+    return {
+        "n": n,
+        "shift": shift,
+        "failure_rate": failed / n,
+        "policies": {
+            k: {
+                "stuck_rate": float(np.mean(np.isfinite(e))),
+                "median_tip_error_m": _finite(np.percentile(e, 50, method="higher")),
+                "p90_tip_error_m": _finite(np.percentile(e, 90, method="higher")),
+            }
+            for k, e in errs.items()
+        },
+    }
+
+
+def _finite(x: float) -> float | None:
+    return float(x) if np.isfinite(x) else None
 
 
 def measure(twin: Twin, n: int = 100, seed: int = 0, noisy: bool = True) -> dict:
