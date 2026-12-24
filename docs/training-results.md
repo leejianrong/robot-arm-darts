@@ -85,3 +85,16 @@ The nominal result is stable: the median moves by 0.07 cm across seeds, far less
 
 - **The chain works with the board in place**: real rendered frames give a 1.9-2.0 cm median over 100 throws, inside the 4 cm criterion, but the noise-trained policy ties V4 again (it is 0.1 cm worse).
 - **Moving the board is the real problem, not the camera.** A board moved by up to 5 cm nearer or 10 cm farther and 10 cm up or down makes 30% of throws miss even for the hand throw (distance and height were not separated), and none of the policies (trained only with the board at 0.5 m) compensates. The camera error (5 mm) is negligible next to this. A policy that reads the board distance from the camera has to be trained with the board pose varied; none has been.
+
+## Training with the board moved (DART-57)
+
+`darts train --vary-board` moves the board each episode over the detector's test range (-5 to +10 cm in distance, ±10 cm in height; `BOARD_SHIFT_*` in `env.py`), so the policy has to read the board position from its state. Scored through the camera as above (`darts estimate --policies ... --shift S`, 100 throws, seeds 10000-10099):
+
+| | board in place: stuck, median, p90 | board moved: stuck, median, p90 |
+|---|---|---|
+| hand throw | 100%, 7.7 cm | 70%, 12.4 cm |
+| V4 (board at 0.5 m in training) | 100%, 1.9 cm, 8.6 cm | 69%, 5.3 cm |
+| `--vary-board`, scale 0.25, 200k steps (923 s) | 100%, 6.4 cm, 13.8 cm | 97%, 7.0 cm, 19.3 cm |
+| `--vary-board`, scale 0.5, 400k steps (1752 s) | 100%, 4.0 cm, 9.6 cm | 96%, 5.5 cm, 17.9 cm |
+
+Training on a moved board fixes the misses (69% to 96-97% stuck) but costs accuracy: the best run is 5.5 cm with the board moved and 4.0 cm in place, against V4's 1.9 cm in place. A larger correction scale and more steps helped (7.0 to 5.5 cm), so the policy was still improving. The DART-57 criteria (at least 95% stuck and a median of 4 cm or less with the board moved; no more than 1 cm worse than V4 in place) are met for the stick rate only. One seed per row. What has not been tried: more steps again, scale 1.0, a larger network.
