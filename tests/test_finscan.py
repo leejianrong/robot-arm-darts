@@ -1,3 +1,5 @@
+import pytest
+
 from darts.finscan import FIN_MULTIPLIERS, passing_bands, throw_params, to_csv, to_svg
 from darts.sim import ThrowParams
 
@@ -73,3 +75,29 @@ def test_jitter_scan_checks_early_and_late_release_at_each_size(monkeypatch):
     )
     assert seen == [(-0.0, 0.0, 0.0), (-0.02, 0.0, 0.02)]
     assert [r["jitter_ms"] for r in table] == [0.0, 20.0]
+
+
+def test_brake_cell_turns_the_wrist_toward_q_end_plus_dq_before_release(monkeypatch):
+    from types import SimpleNamespace
+
+    from darts import finscan
+    from darts.twin import load_twin
+
+    seen = []
+
+    class FakeSim:
+        def __init__(self, twin):
+            pass
+
+        def throw(self, p):
+            seen.append(p)
+            return SimpleNamespace(release_spin_rad_s=1.0, arrival_angle_rad=0.5, miss_m=0.02)
+
+    monkeypatch.setattr(finscan, "ThrowSim", FakeSim)
+    monkeypatch.setattr(finscan, "robustness", lambda twin, p: {"stuck_rate": 0.5})
+    base = ThrowParams((0, 0, 0), (1, 1, 1.0), 0.1)
+    row = finscan._brake_cell((load_twin("twin.yaml"), base, 0.03, -0.4))
+    assert seen[0].wrist_brake_t_s == pytest.approx(0.07)
+    assert seen[0].wrist_brake_q == pytest.approx(0.6)
+    assert row["lead_ms"] == pytest.approx(30.0) and row["stick_rate"] == 0.5
+    assert base.wrist_brake_t_s is None  # the original throw is untouched

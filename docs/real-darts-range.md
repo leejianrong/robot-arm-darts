@@ -384,3 +384,12 @@ for deg in (10, 20, 30, 45):
 | forward floor (0.25 m) | 1, 2, 3 | 50%, 50%, 50% | -0.07 m | 32 rad/s | 23 deg | 29-30 deg |
 
 No seed reaches the 80% bar: the best is 50%. The forward floor did not move the release ahead of the base (x stays at -0.07 m), so the lob that works at 1.0 m (slow, 45 deg, 0.4 m forward) is not what the search finds here. Seeds 1 and 2 of the baseline land on the same throw. Together with the table at the top of the DART-34 section (44-57% over four power cases, 46-54% with 18 variants), the finding is that **no 80% throw at 2.37 m exists for this search, grip and joint set**, and the fast spin (27-32 rad/s) comes with the swing itself. What would change it is the untried list above: a different grip or release (DART-41) or real stick thresholds (DART-40), not more search budget.
+
+## Wrist brake: a spin-cancelling wrist (DART-41)
+
+`ThrowParams` gained an optional wrist brake: from `wrist_brake_t_s` the wrist heads for `wrist_brake_q` instead of `q_end`. `darts finscan row.json --brake-leads-ms ... --brake-dq ...` scans the brake time (before release) and angle (relative to the end wrist angle) and reports the 54-variant stick rate for each, on a saved `darts stickexp` throw. Brake angles above the end angle change nothing, because the wrist is still slewing toward the end angle at release.
+
+- **1.8 m** (seed 1 baseline throw, 56% in 54 variants, spin 22.2 rad/s): 54 cells, brake 10-120 ms before release, -1.2 to -0.2 rad. The best is -0.3 rad at any lead: **59%**, spin 21.8 rad/s, arrival 5.8 deg. Larger reversals cut the spin (to 13 rad/s) only by throwing the dart off the board: 4-37% stick with 40-107 deg arrival.
+- **2.37 m** (seed 1 baseline throw, 48%, spin 32 rad/s): 60 cells, the same grid. **No cell beats the original 48%**; the lowest spin (23 rad/s) belongs to a collapsed throw.
+
+So 3 points at 1.8 m (one throw, inside the 5-seed spread of the search) and nothing at 2.37 m: the wrist brake is **dropped**. Spin comes from the whole swing, not a wrist the last 100 ms can reverse. The cradle pad grip half of DART-41 was not modelled: it changes the release dynamics (`GRIP_*`, `jaw` contact) with no measurement of a real pad to calibrate it against, so it waits for DART-40.

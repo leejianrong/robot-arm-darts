@@ -247,6 +247,13 @@ def _finscan(args: argparse.Namespace) -> int:
         jit = tuple(ms / 1000 for ms in args.jitters_ms)
         print(json.dumps(finscan.jitter_scan(twin, finscan.throw_params(row), jit), indent=2))
         return 0
+    if args.brake_leads_ms:
+        leads = tuple(ms / 1000 for ms in args.brake_leads_ms)
+        table = finscan.brake_scan(
+            twin, finscan.throw_params(row), leads, tuple(args.brake_dq), args.workers
+        )
+        print(json.dumps(table, indent=2))
+        return 0
     rows = finscan.scan(twin, finscan.throw_params(row))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -418,6 +425,11 @@ def main(argv: list[str] | None = None) -> int:
         nargs="+",
         help="instead: stick rate at each release-time jitter (early or late), ms",
     )
+    fs.add_argument(
+        "--brake-leads-ms", type=float, nargs="+", help="wrist brake times before release (DART-41)"
+    )
+    fs.add_argument("--brake-dq", type=float, nargs="+", default=[0.0], help="brake targets, rad")
+    fs.add_argument("--workers", type=int, default=8)
     fs.add_argument("--twin", default="twin.yaml")
     si = sub.add_parser("sysid", help="fit servo gain, latency and jaw delay to arm logs, JSON out")
     si.add_argument("logs", nargs="+", help="JSON-lines logs written by `darts.arm.write_log`")

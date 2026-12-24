@@ -146,6 +146,8 @@ class ThrowParams:
     q_end: tuple[float, float, float]
     t_release_s: float  # time after motion start that the jaw is commanded open
     pan_rad: float = 0.0  # shoulder_pan, held for the whole throw; aims the throw sideways
+    wrist_brake_t_s: float | None = None  # from here the wrist heads for wrist_brake_q instead
+    wrist_brake_q: float = 0.0  # wrist_flex target after the brake time (rad)
 
 
 @dataclass(frozen=True)
@@ -340,6 +342,8 @@ class ThrowSim:
         lag = self.twin.servo.latency_s
         if t >= lag:
             for n, target in zip(THROW_JOINTS, p.q_end, strict=True):
+                if n == "wrist_flex" and p.wrist_brake_t_s is not None and t >= p.wrist_brake_t_s:
+                    target = p.wrist_brake_q
                 self._slew(n, target)
         if t >= p.t_release_s + lag + self.twin.release.jaw_delay_s:
             self._slew("gripper", self.twin.release.jaw_open_rad)
