@@ -59,3 +59,16 @@ The full 200,000-step V5 rerun (`runs/dart18b`, 6229 s, no abort) gave a nominal
 | trained on the estimator error | 100%, 1.7 cm, 8.6 cm |
 
 The median is well inside the 4 cm criterion, but training on the noise does not beat V4: 1.7 against 1.6 cm is a tie. That is expected, because the camera error (5 mm) is small next to the policy's own 1.5 cm error, so there is little noise to learn around. What this does not show is the chain from rendered frames: the noise here is the measured error model, not `state_from_frame` on real renders.
+
+## Spread over training seeds (DART-55)
+
+The DART-14 setup (nominal twin, 200,000 steps, 8 envs) with `--seed` 0 to 3, held-out seeds 10000-10099:
+
+| seed | on board | stuck | median | p90 | stuck at both aero corners |
+|---|---|---|---|---|---|
+| 0 | 100% | 100% | 1.45 cm | 8.5 cm | 100%, 100% |
+| 1 | 100% | 100% | 1.45 cm | 8.8 cm | 100%, 100% |
+| 2 | 100% | 100% | 1.50 cm | 8.4 cm | 100%, 100% |
+| 3 | 100% | 100% | 1.43 cm | 8.8 cm | 100%, 100% |
+
+The nominal result is stable: the median moves by 0.07 cm across seeds, far less than the search results did. That corrects the DART-18 note above: the 1.05 to 1.4 cm gap between V5 and V4 is not training-seed noise (the two V5 runs differ by 0.5 cm, but V4 does not move at all), so randomised training really costs accuracy on the nominal twin at this setting.
