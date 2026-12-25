@@ -397,3 +397,7 @@ So 3 points at 1.8 m (one throw, inside the 5-seed spread of the search) and not
 ## Buildable darts and boards (DART-58, 2026-12-25)
 
 Goal from Jian: a real SO-101 throwing a paper or bought dart at a DIY board, with no 3D printer and under 20 EUR. `twin.yaml` now has an `options` section: named darts (`paper_velcro`, `soft_tip`, `foam_tip`) and boards (`loop_fabric`, `foam`, `cork`, `bristle`). Pick one on any command with `--dart NAME` and `--board-option NAME`; without them nothing changes. An option overrides whole keys of the dart, aero or board section. Each carries a sourcing note. All numbers are guesses (ADR-0005) until a real dart is tossed at a real board (DART-65). Next: the Velcro stick rule (DART-59), then the sweep over distance 0.5 to 2 m (DART-60).
+
+### Velcro stick rule (DART-59)
+
+No new rule was needed. A dart sticks when its tip speed along the board normal is at least `stick_min_speed_m_s` and the angle between its tip direction and the normal is at most `stick_max_angle_rad`. The angle runs from the tip axis, so a tail-first hit (over 90 deg) fails. The `loop_fabric` board is that rule with a low speed floor (0.5 m/s) and a tight angle (0.6 rad, a hook tip needs a nearly flat hit). A 1.5 m/s hit from 0.9 m sticks on loop fabric and bounces off cork (tests in `test_sim.py`). Both numbers are guesses until DART-65.

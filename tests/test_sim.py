@@ -315,3 +315,24 @@ def test_a_mast_behind_the_arm_fails_the_visibility_check_and_the_default_mast_m
         pytest.skip(f"no GL backend: {e}")
     bad = board_visibility(behind, params)["min"]
     assert bad < 0.95 < good
+
+
+def _slow_launch(twin, board):
+    t = load_twin(dart="paper_velcro", board=board)
+    t = dataclasses.replace(t, board=dataclasses.replace(t.board, distance_m=twin.board.distance_m))
+    t = dataclasses.replace(t, mount=twin.mount)
+    a = np.radians(20.0)
+    return ThrowSim(t).launch((0.9, 0.0, 1.6), (1.5 * np.cos(a), 0.0, 1.5 * np.sin(a)))
+
+
+def test_a_slow_hit_sticks_on_loop_fabric_but_bounces_off_cork(twin_1m):
+    assert _slow_launch(twin_1m, "loop_fabric").stuck
+    cork = _slow_launch(twin_1m, "cork")
+    assert cork.hit_board and not cork.stuck
+
+
+def test_a_tail_first_hit_does_not_stick_on_loop_fabric(twin_1m):
+    t = load_twin(dart="paper_velcro", board="loop_fabric")
+    sim = ThrowSim(dataclasses.replace(t, mount=twin_1m.mount))
+    sim.data.xmat[sim._dart_body] = np.diag([-1.0, 1.0, -1.0]).flatten()  # tip points away
+    assert sim._arrival_angle() > t.board.stick_max_angle_rad
