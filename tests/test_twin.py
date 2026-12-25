@@ -52,3 +52,26 @@ def test_non_number_rejected():
     r["servo"]["kp"] = "high"
     with pytest.raises(TwinConfigError, match="expected a number"):
         parse_twin(r)
+
+
+def test_named_options_override_only_their_sections():
+    r = raw()
+    base = parse_twin(r)
+    t = parse_twin(r, dart="paper_velcro", board="loop_fabric")
+    assert t.dart.mass_kg == pytest.approx(0.006)
+    assert t.aero.fin_torque_nm > base.aero.fin_torque_nm
+    assert t.board.stick_min_speed_m_s < base.board.stick_min_speed_m_s
+    assert t.board.distance_m == base.board.distance_m
+    assert t.servo == base.servo
+
+
+def test_every_option_loads():
+    r = raw()
+    for kind, names in r["options"].items():
+        for name in names:
+            parse_twin(r, **{kind: name})
+
+
+def test_unknown_option_rejected():
+    with pytest.raises(TwinConfigError, match="unknown dart option"):
+        parse_twin(raw(), dart="gold")

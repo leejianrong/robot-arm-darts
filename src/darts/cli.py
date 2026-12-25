@@ -17,6 +17,16 @@ from darts.twin import load_twin
 AK60_POWER = "9:33.5:0.38:0.38"  # N.m:rad/s:shoulder kg:elbow kg, the AK60-6 power set
 
 
+def _twin_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--twin", default="twin.yaml")
+    p.add_argument("--dart", help="a named dart from twin.yaml options.dart")
+    p.add_argument("--board-option", help="a named board from twin.yaml options.board")
+
+
+def _load(args: argparse.Namespace):
+    return load_twin(args.twin, args.dart, args.board_option)
+
+
 def _needs_assets(command):
     """Exit 2 with a hint instead of a traceback when the Menagerie model is not fetched."""
 
@@ -32,7 +42,7 @@ def _needs_assets(command):
 
 @_needs_assets
 def _scripted(args: argparse.Namespace) -> int:
-    twin = load_twin(args.twin)
+    twin = _load(args)
     report, best = sweep(
         twin, seed=args.seed, maxiter=args.maxiter, popsize=args.popsize, robust=args.robust
     )
@@ -65,7 +75,7 @@ def _scripted(args: argparse.Namespace) -> int:
 
 @_needs_assets
 def _drop(args: argparse.Namespace) -> int:
-    sim = ThrowSim(load_twin(args.twin))
+    sim = ThrowSim(_load(args))
     ang = math.radians(args.angle)
     vel = (args.speed * math.cos(ang), 0.0, args.speed * math.sin(ang))
     r = sim.launch((args.x, 0.0, args.height), vel)
@@ -99,7 +109,7 @@ def _train(args: argparse.Namespace) -> int:
         print("training needs the extra: `uv sync --extra train`", file=sys.stderr)
         return 2
     m = train(
-        load_twin(args.twin), args.steps, args.n_envs, args.seed, args.scale, Path(args.out),
+        _load(args), args.steps, args.n_envs, args.seed, args.scale, Path(args.out),
         args.eval_every, args.max_seconds, args.n_steps, args.batch_size, args.randomise,
         ObsNoise.from_estimator_json(args.obs_noise) if args.obs_noise else None,
         args.vary_board,
@@ -112,7 +122,7 @@ def _train(args: argparse.Namespace) -> int:
 def _basemap(args: argparse.Namespace) -> int:
     from darts.basemap import run
 
-    m = run(load_twin(args.twin), args.targets, args.budget, args.workers, args.rounds, args.seed,
+    m = run(_load(args), args.targets, args.budget, args.workers, args.rounds, args.seed,
             Path(args.out), args.max_seconds)  # fmt: skip
     print(json.dumps(m, indent=2))
     return 0 if m["fit"] else 1
@@ -124,7 +134,7 @@ def _eval(args: argparse.Namespace) -> int:
     from darts.evaluate import evaluate
 
     noise = ObsNoise.from_estimator_json(args.obs_noise) if args.obs_noise else None
-    env = DartThrowEnv(load_twin(args.twin), noise=noise)
+    env = DartThrowEnv(_load(args), noise=noise)
     seeds = list(range(args.seed, args.seed + args.n))
     policy = _policy(args.policy)
     result = evaluate(env, policy, seeds) | {"policy": args.policy}
@@ -138,7 +148,7 @@ def _replay(args: argparse.Namespace) -> int:
     from darts.interface import decode_action
     from darts.render import render_throw
 
-    twin = load_twin(args.twin)
+    twin = _load(args)
     env = DartThrowEnv(twin)
     _, info = env.reset(seed=args.seed)
     params, _ = decode_action(_policy(args.policy)(env.state(), np.random.default_rng(args.seed)))
@@ -155,7 +165,7 @@ def _game(args: argparse.Namespace) -> int:
 
     from darts.match import play, sim_thrower
 
-    twin = load_twin(args.twin)
+    twin = _load(args)
     game, log = play(sim_thrower(twin, _policy(args.policy), args.seed))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -176,7 +186,7 @@ def _sysid(args: argparse.Namespace) -> int:
     from darts.arm import read_log
     from darts.sysid import fit
 
-    result = fit(load_twin(args.twin), [read_log(Path(p)) for p in args.logs])
+    result = fit(_load(args), [read_log(Path(p)) for p in args.logs])
     print(json.dumps(result, indent=2, default=float))
     return 0
 
@@ -187,7 +197,7 @@ def _ladder(args: argparse.Namespace) -> int:
 
     from darts.ladder import farthest_robust, ladder, parse_power
 
-    twin = load_twin(args.twin)
+    twin = _load(args)
     twin = dataclasses.replace(twin, power=parse_power(args.power))
     rows = ladder(
         twin, args.distances, args.lean, args.workers, args.maxiter, args.popsize, args.seed
@@ -217,7 +227,7 @@ def _stickexp(args: argparse.Namespace) -> int:
     from darts.ladder import parse_power
     from darts.stickexp import stick_table
 
-    twin = dataclasses.replace(load_twin(args.twin), power=parse_power(args.power))
+    twin = dataclasses.replace(_load(args), power=parse_power(args.power))
     rows = stick_table(
         twin, args.distance, args.variants, args.seeds, args.workers, args.maxiter, args.popsize
     )
@@ -234,7 +244,7 @@ def _finscan(args: argparse.Namespace) -> int:
 
     row = json.loads(Path(args.row).read_text())
     row = row[0] if isinstance(row, list) else row
-    twin = load_twin(args.twin)
+    twin = _load(args)
     twin = dataclasses.replace(
         twin,
         power=parse_power(args.power),
@@ -272,7 +282,7 @@ def _visibility(args: argparse.Namespace) -> int:
     from darts.sim import ThrowSim, build_model
     from darts.visibility import MIN_VISIBLE, board_visibility
 
-    twin = load_twin(args.twin)
+    twin = _load(args)
     env, policy = DartThrowEnv(twin), _policy(args.policy)
     sim = ThrowSim(twin, build_model(twin, visual=True))
     worst = []
@@ -300,10 +310,10 @@ def _estimate(args: argparse.Namespace) -> int:
 
     if args.policies:
         policies = {p: _policy(p) for p in args.policies}
-        m = end_to_end(load_twin(args.twin), policies, args.n, args.seed, args.shift)
+        m = end_to_end(_load(args), policies, args.n, args.seed, args.shift)
         print(json.dumps(m, indent=2))
         return 0
-    m = measure(load_twin(args.twin), args.n, args.seed, not args.clean)
+    m = measure(_load(args), args.n, args.seed, not args.clean)
     print(json.dumps(m, indent=2))
     return 0 if m["board_plane_error_m"]["p95"] <= args.max_p95 else 1
 
@@ -313,7 +323,7 @@ def _robust(args: argparse.Namespace) -> int:
     from darts.robust import robustness
 
     params = ThrowParams(**json.loads(Path(args.report).read_text())["best_params"])
-    result = robustness(load_twin(args.twin), params, tuple(args.target))
+    result = robustness(_load(args), params, tuple(args.target))
     print(json.dumps(result, indent=2))
     return 0 if result["stuck_rate"] >= args.min_stuck else 1
 
@@ -323,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     throw = sub.add_parser("throw", help="run a throw")
     throw.add_argument("--scripted", action="store_true", required=True)
-    throw.add_argument("--twin", default="twin.yaml")
+    _twin_args(throw)
     throw.add_argument("--seed", type=int, default=1)
     throw.add_argument("--maxiter", type=int, default=80)
     throw.add_argument("--popsize", type=int, default=20)
@@ -341,13 +351,13 @@ def main(argv: list[str] | None = None) -> int:
     drop.add_argument("--angle", type=float, required=True, help="degrees above horizontal")
     drop.add_argument("--x", type=float, default=0.3, help="launch distance from the base, m")
     drop.add_argument("--height", type=float, default=1.6, help="launch height, m")
-    drop.add_argument("--twin", default="twin.yaml")
+    _twin_args(drop)
     ev = sub.add_parser("eval", help="evaluate a policy on seeded throws, JSON out")
     ev.add_argument("--policy", required=True, help="random, hand, or a policy.zip from `train`")
     ev.add_argument("--n", type=int, default=100)
     ev.add_argument("--seed", type=int, default=0, help="first seed; the list is seed..seed+n-1")
     ev.add_argument("--obs-noise", help="an estimator_error.json: blur what the policy sees")
-    ev.add_argument("--twin", default="twin.yaml")
+    _twin_args(ev)
     tr = sub.add_parser("train", help="train a PPO residual on the hand-tuned throw")
     tr.add_argument("--steps", type=int, default=20_000)
     tr.add_argument("--n-envs", type=int, default=8)
@@ -361,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--eval-every", type=int, default=10_000, help="steps between checkpoints")
     tr.add_argument("--max-seconds", type=float, help="stop gracefully (and save) after this long")
     tr.add_argument("--out", default="runs/train")
-    tr.add_argument("--twin", default="twin.yaml")
+    _twin_args(tr)
     bm = sub.add_parser("basemap", help="solve a throw per board target and fit a base policy")
     bm.add_argument("--targets", type=int, default=80)
     bm.add_argument("--budget", type=int, default=4000, help="throws per target per round")
@@ -370,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
     bm.add_argument("--seed", type=int, default=0)
     bm.add_argument("--max-seconds", type=float, help="stop gracefully and fit what is solved")
     bm.add_argument("--out", default="runs/basemap")
-    bm.add_argument("--twin", default="twin.yaml")
+    _twin_args(bm)
     ro = sub.add_parser("robust", help="how often a throw sticks across the aero guesses")
     ro.add_argument("--report", default="runs/v1/report.json", help="a throw report.json")
     ro.add_argument("--min-stuck", type=float, default=0.8, help="exit 1 below this stick rate")
@@ -382,21 +392,21 @@ def main(argv: list[str] | None = None) -> int:
         metavar=("Y", "Z"),
         help="aim offset from the board centre, m",
     )
-    ro.add_argument("--twin", default="twin.yaml")
+    _twin_args(ro)
     vi = sub.add_parser(
         "visibility", help="board visibility from the mast camera over seeded throws"
     )
     vi.add_argument("--policy", default="hand", help="random, hand, or a basemap.json")
     vi.add_argument("--n", type=int, default=100)
     vi.add_argument("--seed", type=int, default=0)
-    vi.add_argument("--twin", default="twin.yaml")
+    _twin_args(vi)
     ga = sub.add_parser("game", help="play a 501 game by strategy, optionally render the replay")
     ga.add_argument("--policy", default="hand", help="random, hand, or a basemap.json")
     ga.add_argument("--seed", type=int, default=0)
     ga.add_argument("--replay", action="store_true", help="render game.mp4 (slow, see docs)")
     ga.add_argument("--max-darts", type=int, help="render only the first N darts")
     ga.add_argument("--out", default="runs/game")
-    ga.add_argument("--twin", default="twin.yaml")
+    _twin_args(ga)
     la = sub.add_parser("ladder", help="robust throw search at a ladder of board distances")
     la.add_argument("--distances", type=float, nargs="+", default=[0.5, 1.0, 1.4, 1.8, 2.1, 2.37])
     la.add_argument("--lean", type=float, nargs="+", default=[0.4, 0.2], help="first at every rung")
@@ -406,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     la.add_argument("--popsize", type=int, default=20)
     la.add_argument("--seed", type=int, default=1)
     la.add_argument("--out", default="runs/ladder")
-    la.add_argument("--twin", default="twin.yaml")
+    _twin_args(la)
     sx = sub.add_parser("stickexp", help="stick rate per search variant and seed, JSON out")
     sx.add_argument("--distance", type=float, default=1.8)
     sx.add_argument("--variants", nargs="+", default=["baseline"])
@@ -415,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     sx.add_argument("--workers", type=int, default=6)
     sx.add_argument("--maxiter", type=int, default=60)
     sx.add_argument("--popsize", type=int, default=20)
-    sx.add_argument("--twin", default="twin.yaml")
+    _twin_args(sx)
     fs = sub.add_parser("finscan", help="arrival angle against fin torque for a stickexp throw")
     fs.add_argument("row", help="JSON from `darts stickexp` (first row is used)")
     fs.add_argument("--out", default="runs/finscan/finscan", help="writes .csv and .svg")
@@ -437,10 +447,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     fs.add_argument("--brake-dq", type=float, nargs="+", default=[0.0], help="brake targets, rad")
     fs.add_argument("--workers", type=int, default=8)
-    fs.add_argument("--twin", default="twin.yaml")
+    _twin_args(fs)
     si = sub.add_parser("sysid", help="fit servo gain, latency and jaw delay to arm logs, JSON out")
     si.add_argument("logs", nargs="+", help="JSON-lines logs written by `darts.arm.write_log`")
-    si.add_argument("--twin", default="twin.yaml")
+    _twin_args(si)
     es = sub.add_parser("estimate", help="detector error over random board poses, JSON out")
     es.add_argument("--n", type=int, default=100)
     es.add_argument("--seed", type=int, default=0)
@@ -450,12 +460,12 @@ def main(argv: list[str] | None = None) -> int:
     es.add_argument("--shift", type=float, default=1.0, help="scale of the board move (0 = none)")
     es.add_argument("--clean", action="store_true", help="no noise, blur or lighting change")
     es.add_argument("--max-p95", type=float, default=0.01, help="exit 1 above this, metres")
-    es.add_argument("--twin", default="twin.yaml")
+    _twin_args(es)
     rp = sub.add_parser("replay", help="render one policy throw at a seeded target to mp4")
     rp.add_argument("--policy", default="hand", help="random, hand, or a basemap.json")
     rp.add_argument("--seed", type=int, default=0)
     rp.add_argument("--out", default="runs/replay.mp4")
-    rp.add_argument("--twin", default="twin.yaml")
+    _twin_args(rp)
     args = parser.parse_args(argv)
     return {
         "throw": _scripted,
