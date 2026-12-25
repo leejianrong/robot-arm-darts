@@ -64,6 +64,8 @@ Train a PPO correction on the hand throw (locally on a machine with RAM to spare
 
 Training can redraw the uncertain numbers every episode: `DartThrowEnv(twin, randomise=True)` scales servo gains and torque, dart mass, pad friction and the aero guesses within the `randomise` fractions in `twin.yaml` (`darts.randomise.sample`). Latency and jaw delay are in the model but 0 until measured, so they are not randomised.
 
+Named dart and board options live in `twin.yaml` under `options`; choose them on any command with `--dart NAME` and `--board-option NAME` (`docs/real-darts-range.md`, last section).
+
 The mast camera (`camera` in `twin.yaml`, ADR-0007) is a 640x480 pinhole on a raised mast 0.6 m to the side of the arm looking at the board centre (`darts visibility` checks the arm never hides more than 2% of the board; `docs/camera-mast.md`); `darts.camera.project` gives the pixel of any world point, checked against a rendered marker to half a pixel. Render one policy throw at a seeded board target to a slow-motion mp4 in a pub corner, with the mast camera's own view inset top-right and a cut to a close-up of the board as the dart arrives (a render-only room, `src/darts/room.py`, with no collisions; needs `libosmesa6`, or EGL on a GPU pod; about 80 s with OSMesa): `darts.detect.detect_board` finds the board in a frame and returns its pose, or `None` (`docs/camera-mast.md`).
 
 ```console
