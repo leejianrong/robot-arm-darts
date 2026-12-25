@@ -52,3 +52,33 @@ randomise:                   # training spread per episode, +- this fraction of 
   drag_frac: 0.5             # the aero numbers are guesses (ADR-0005): the spread matches `darts robust`
   fin_torque_frac: 0.5
   spin_damping_frac: 0.7
+# Named buildable darts and boards (DART-58). Pick with `--dart NAME` / `--board-option NAME`; each
+# overrides the sections above. Every number is a guess until measured (ADR-0005); the note says
+# how to source the part. Fin torque scales with fin area, drag with frontal area.
+options:
+  dart:
+    paper_velcro:
+      note: "rolled-paper 7 mm barrel, folded paper fins about 10 cm2, nail-weighted, hook-tape tip; paper, a nail and hook tape, under 3 EUR for 10"
+      dart: {mass_kg: 0.006, length_m: 0.15, radius_m: 0.0035}
+      aero: {drag_kg_m: 9.0e-5, fin_torque_nm: 4.0e-5, spin_damping_nm_s: 1.0e-5}
+    soft_tip:
+      note: "bought plastic soft-tip darts, 16 to 20 g, about 3 EUR a set; check the barrel fits the 7 mm jaw gap"
+      dart: {mass_kg: 0.018, length_m: 0.14, radius_m: 0.0035}
+      aero: {drag_kg_m: 7.2e-5, fin_torque_nm: 1.5e-5, spin_damping_nm_s: 5.0e-6}
+    foam_tip:
+      note: "bought foam or suction toy darts, 3 to 5 g, sticks to smooth board only"
+      dart: {mass_kg: 0.004, length_m: 0.12, radius_m: 0.0035}
+      aero: {drag_kg_m: 6.0e-5, fin_torque_nm: 2.0e-5, spin_damping_nm_s: 5.0e-6}
+  board:
+    loop_fabric:
+      note: "loop (soft side) fabric or board on a flat backing, about 5 EUR; hook tip grabs at low speed, needs a nearly flat nose-first hit"
+      board: {stick_min_speed_m_s: 0.5, stick_max_angle_rad: 0.6}
+    foam:
+      note: "craft foam or cork tile, about 4 EUR; a pointed dart sinks in at moderate speed"
+      board: {stick_min_speed_m_s: 1.0, stick_max_angle_rad: 0.9}
+    cork:
+      note: "the current guess; a cork notice board"
+      board: {stick_min_speed_m_s: 2.0, stick_max_angle_rad: 0.9}
+    bristle:
+      note: "a regulation sisal board, the hard case"
+      board: {stick_min_speed_m_s: 3.0, stick_max_angle_rad: 0.7}

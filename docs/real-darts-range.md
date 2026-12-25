@@ -393,3 +393,7 @@ No seed reaches the 80% bar: the best is 50%. The forward floor did not move the
 - **2.37 m** (seed 1 baseline throw, 48%, spin 32 rad/s): 60 cells, the same grid. **No cell beats the original 48%**; the lowest spin (23 rad/s) belongs to a collapsed throw.
 
 So 3 points at 1.8 m (one throw, inside the 5-seed spread of the search) and nothing at 2.37 m: the wrist brake is **dropped**. Spin comes from the whole swing, not a wrist the last 100 ms can reverse. The cradle pad grip half of DART-41 was not modelled: it changes the release dynamics (`GRIP_*`, `jaw` contact) with no measurement of a real pad to calibrate it against, so it waits for DART-40.
+
+## Buildable darts and boards (DART-58, 2026-12-25)
+
+Goal from Jian: a real SO-101 throwing a paper or bought dart at a DIY board, with no 3D printer and under 20 EUR. `twin.yaml` now has an `options` section: named darts (`paper_velcro`, `soft_tip`, `foam_tip`) and boards (`loop_fabric`, `foam`, `cork`, `bristle`). Pick one on any command with `--dart NAME` and `--board-option NAME`; without them nothing changes. An option overrides whole keys of the dart, aero or board section. Each carries a sourcing note. All numbers are guesses (ADR-0005) until a real dart is tossed at a real board (DART-65). Next: the Velcro stick rule (DART-59), then the sweep over distance 0.5 to 2 m (DART-60).

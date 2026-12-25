@@ -148,7 +148,26 @@ def _build(cls: type, raw: Any, where: str):
     return cls(**{k: float(v) for k, v in raw.items()})
 
 
-def parse_twin(raw: dict[str, Any]) -> Twin:
+def _apply_option(raw: dict[str, Any], kind: str, name: str | None) -> dict[str, Any]:
+    """Merge the named dart or board option's overrides over the base sections (strict keys)."""
+    if name is None:
+        return raw
+    options = raw.get("options", {}).get(kind, {})
+    if name not in options:
+        raise TwinConfigError(f"unknown {kind} option {name!r} (have {sorted(options)})")
+    raw = {k: dict(v) if isinstance(v, dict) else v for k, v in raw.items()}
+    for section, values in options[name].items():
+        if section == "note":
+            continue
+        if section not in raw or not isinstance(values, dict):
+            raise TwinConfigError(f"options.{kind}.{name}.{section}: not a twin section")
+        raw[section].update(values)
+    return raw
+
+
+def parse_twin(raw: dict[str, Any], dart: str | None = None, board: str | None = None) -> Twin:
+    raw = _apply_option(_apply_option(raw, "dart", dart), "board", board)
+    raw = {k: v for k, v in raw.items() if k != "options"}
     expected = {"schema_version", *_SECTIONS}
     unknown = set(raw) - expected
     missing = expected - set(raw)
@@ -164,5 +183,7 @@ def parse_twin(raw: dict[str, Any]) -> Twin:
     return Twin(schema_version=SCHEMA_VERSION, **sections)
 
 
-def load_twin(path: str | Path = "twin.yaml") -> Twin:
-    return parse_twin(yaml.safe_load(Path(path).read_text()))
+def load_twin(
+    path: str | Path = "twin.yaml", dart: str | None = None, board: str | None = None
+) -> Twin:
+    return parse_twin(yaml.safe_load(Path(path).read_text()), dart, board)
